@@ -5,13 +5,16 @@ import {
     ConsoleMessage,
     Request,
     Response,
-    APIRequestContext,
-    APIResponse,
     TestInfo
 } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { getEnvConfig } from '../config/environments/envConfig';
+import {
+    collectPageUrlsFromSitemap,
+    getSitemapUrl,
+    normalizePath,
+    normalizeUrl
+} from '../utils/web/sitemap';
 
 type ValidationIssue = {
   url: string;
@@ -27,13 +30,6 @@ type PageValidationResult = {
     screenshotPath?: string;
 };
 
-const { envName } = getEnvConfig();
-
-const SITEMAP_URLS = {
-    STAGE: 'https://stagemh-sc.exsquared.com/sitemap.xml',
-    PROD: 'https://mattamyhomes.com/sitemap.xml'
-} as const;
-
 const HTTP_ERROR_STATUS = 400;
 const PAGE_LOAD_TIMEOUT = 90_000;
 const SCROLL_STEP_PIXELS = 700;
@@ -44,27 +40,6 @@ const MAX_SCROLL_PASSES = 8;
 const MAX_SCROLL_STEPS_PER_PASS = 20;
 const REPORT_FILE_NAME = 'sitemap_report.html';
 const REPORT_ASSET_DIR = path.join('test-results', 'sitemap-report-assets');
-
-function getSitemapUrl(): string {
-    return envName === 'STAGE' ? SITEMAP_URLS.STAGE : SITEMAP_URLS.PROD;
-}
-
-function extractTagValues(xml: string, tagName: 'loc'): string[] {
-    const pattern = new RegExp(`<${tagName}>(.*?)</${tagName}>`, 'gis');
-    const matches = Array.from(xml.matchAll(pattern));
-
-    return matches
-        .map((match) => match[1]?.trim())
-        .filter((value): value is string => Boolean(value));
-}
-
-function normalizeUrl(url: string): string {
-    return url.trim().replace(/\/+$/, '');
-}
-
-function normalizePath(pathname: string): string {
-    return pathname.replace(/\/+$/, '') || '/';
-}
 
 function escapeHtml(value: string): string {
     return value
@@ -82,53 +57,6 @@ function toSafeFileName(url: string, index: number): string {
         .replace(/[^a-zA-Z0-9_-]/g, '_');
 
     return `${String(index + 1).padStart(4, '0')}_${hostname}${normalizedPath}`;
-}
-
-function dedupeUrls(URLs: string[]): string[] {
-    return Array.from(new Set(URLs.map(normalizeUrl)));
-}
-
-function isXmlResponse(contentType: string | null): boolean {
-    return contentType?.toLowerCase().includes('xml') ?? false;
-}
-
-async function collectPageUrlsFromSitemap(
-    request: APIRequestContext,
-    sitemapUrl: string,
-    visited = new Set<string>()
-): Promise<string[]> {
-    const normalizedSitemapUrl = normalizeUrl(sitemapUrl);
-
-    if (visited.has(normalizedSitemapUrl)) {
-        return [];
-    }
-
-    visited.add(normalizedSitemapUrl);
-
-    const response: APIResponse = await request.get(sitemapUrl);
-    expect(response.ok(), `Failed to load sitemap: ${sitemapUrl}`).toBeTruthy();
-
-    const contentType = response.headers()['content-type'] ?? null;
-    expect(
-        isXmlResponse(contentType),
-        `Expected XML response from sitemap ${sitemapUrl}, received: ${contentType ?? 'unknown'}`
-    ).toBeTruthy();
-
-    const xml = await response.text();
-    const locs = extractTagValues(xml, 'loc');
-
-    const childSitemapUrls = locs.filter((url) => url.toLowerCase().endsWith('.xml'));
-    if (childSitemapUrls.length === 0) {
-        return dedupeUrls(locs);
-    }
-
-    const nestedUrls = await Promise.all(
-        childSitemapUrls.map((childSitemapUrl) =>
-            collectPageUrlsFromSitemap(request, childSitemapUrl, visited)
-        )
-    );
-
-    return dedupeUrls(nestedUrls.flat());
 }
 
 function buildConsoleIssue(url: string, message: ConsoleMessage): ValidationIssue {

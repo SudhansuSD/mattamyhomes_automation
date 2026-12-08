@@ -116,16 +116,17 @@ export class HomeTypeTabs {
       timeout: TIMEOUT,
     });
 
-    if ((await tab.getAttribute('aria-checked')) !== 'true') {
-      // On a phone the tabs otherwise end up under the pinned banners or sticky bars.
-      await scrollToUncoveredSpot(tab);
-      await tab.click();
-    }
+    // The tabs are server-rendered, so a click that lands before hydration is dropped;
+    // clicking again until the tab reports itself checked rides that window out.
+    await expect(async () => {
+      if ((await tab.getAttribute('aria-checked')) !== 'true') {
+        // On a phone the tabs otherwise end up under the pinned banners or sticky bars.
+        await scrollToUncoveredSpot(tab);
+        await tab.click();
+      }
 
-    await expect(tab, `${HOME_TYPES[type].label} tab should be selected`).toHaveAttribute(
-      'aria-checked',
-      'true',
-    );
+      await expect(tab).toHaveAttribute('aria-checked', 'true', { timeout: 2000 });
+    }, `${HOME_TYPES[type].label} tab should be selected`).toPass({ timeout: TIMEOUT });
     await expect(
       this.heading(type).first(),
       `${HOME_TYPES[type].label} listing should show once its tab is selected`,

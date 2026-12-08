@@ -708,6 +708,11 @@ export class MPCPage extends BasePage {
     });
   }
 
+  /** Opens the Get Information side modal lead form and returns it, for evidence runs. */
+  async openSideModalLeadForm(formName = 'Get Information MPC sideModalForm'): Promise<Locator> {
+    return this.getAvailableGetInformationForm(formName);
+  }
+
   /** Checks the community updates form shows its fields and submit button. */
   async validateCommunityUpdateFormFields(): Promise<void> {
     await this.step('Validate community update form fields', async () => {

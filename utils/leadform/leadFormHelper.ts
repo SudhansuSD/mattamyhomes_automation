@@ -513,12 +513,22 @@ export async function expectRequiredErrorsInForm(form: Locator, timeout = 10000)
       continue;
     }
 
+    const requiredError = form
+      .getByText(new RegExp(`${escapeRegex(label)}\\s*(?:is\\s*)?Required`, 'i'))
+      .first();
+    let attempt = 0;
+
+    // A focus/blur dropped under load leaves the field untouched, so leave it again before re-checking.
     await expect
-      .soft(
-        form.getByText(new RegExp(`${escapeRegex(label)}\\s*(?:is\\s*)?Required`, 'i')).first(),
-        `${label} required-field error should be visible`,
-      )
-      .toBeVisible({ timeout });
+      .soft(async () => {
+        if (attempt++ > 0) {
+          await field.focus({ timeout: 2000 });
+          await field.blur({ timeout: 2000 });
+        }
+
+        await expect(requiredError).toBeVisible({ timeout: 3000 });
+      }, `${label} required-field error should be visible`)
+      .toPass({ timeout });
   }
 
   expect(

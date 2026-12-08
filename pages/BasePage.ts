@@ -161,17 +161,25 @@ export class BasePage {
     url: string,
     options: { waitUntil?: 'domcontentloaded' | 'load' | 'commit'; timeout?: number } = {},
   ): Promise<PlaywrightResponse | null> {
-    await this.prodSubmissionGuard;
-    await this.trackerBlocking;
-
-    const response = await this.page.goto(url, {
-      waitUntil: options.waitUntil ?? 'domcontentloaded',
-      timeout: options.timeout ?? 90_000,
-    });
+    const response = await this.gotoGuarded(url, options);
 
     this.expectNavigationServed(response, url);
 
     return response;
+  }
+
+  /** Opens a URL behind the PROD submission guard and tracker blocking, leaving the status to the caller. */
+  protected async gotoGuarded(
+    url: string,
+    options: { waitUntil?: 'domcontentloaded' | 'load' | 'commit'; timeout?: number } = {},
+  ): Promise<PlaywrightResponse | null> {
+    await this.prodSubmissionGuard;
+    await this.trackerBlocking;
+
+    return this.page.goto(url, {
+      waitUntil: options.waitUntil ?? 'domcontentloaded',
+      timeout: options.timeout ?? 90_000,
+    });
   }
 
   /** Waits for the site to unhide <body> (it stays hidden until window.onload); returns whether it did. */

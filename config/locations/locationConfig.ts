@@ -329,8 +329,8 @@ const ENVIRONMENT_LOCATION_OVERRIDES = {
           planType: 'Condo',
         },
       },
-      qmiAddress: '33 Yorkstone Gardens SW',
-      qmiPath: '/alberta/calgary/calgary/yorkville/finch/33-yorkstone-gardens-sw',
+      qmiAddress: '14 Yorkville Drive SW',
+      qmiPath: '/alberta/calgary/calgary/yorkville/brinkley-ii/14-yorkville-drive-sw',
       planName: 'Maclaren',
       expectedPlanPath: '/alberta/calgary/calgary/yorkville/maclaren',
       aboutUsLinks: [

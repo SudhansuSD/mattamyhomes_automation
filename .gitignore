@@ -70,6 +70,7 @@ test_cases_checklist.csv
 *MTTMY-*
 manual-tests.md
 tests/sitemapXml.spec.ts
+tests/metaDescriptionAudit.spec.ts
 tests/formSubmissionEvidence.spec.ts
 tests/formProfaneSubmissionEvidence.spec.ts
 tests/pasadenaRidge404.spec.ts

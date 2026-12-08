@@ -10,6 +10,9 @@ export const LOCATION_AGNOSTIC_SPECS = [
   'staticLegalPages.spec.ts',
   // Footer checks are structural, with no per-country data.
   'footerNavigation.spec.ts',
+  // One sitemap covers both countries.
+  'sitemapCountryPrefix.spec.ts',
+  'metaDescriptionAudit.spec.ts',
   // USA-only feature.
   'mpc.spec.ts',
   // Canada-only features.

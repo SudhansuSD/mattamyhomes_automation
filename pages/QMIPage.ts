@@ -25,6 +25,9 @@ import {
 
 const location = getLocationConfig();
 
+const SALES_OFFICE_HEADING =
+  /Showhome Parade|Sales Office|Sales Centre|New Home Gallery|Mattamy Store/i;
+
 export class QMIPage extends SearchablePage {
   private static readonly PAGE_LOAD_TIMEOUT = 20000;
   private static readonly UTOUR_TIMEOUT = 15000;
@@ -113,12 +116,12 @@ export class QMIPage extends SearchablePage {
     this.communitySitemapSection = this.getSectionByHeading(/Explore the community/i);
     this.homeDesignDetailsSection = this.getSectionByHeading(/Home Design Details/i);
     this.homeFeaturesSection = this.getSectionByHeading(/Home Features/i);
-    // The heading varies by page (e.g. USA uses "New Home Gallery"), so match every variant.
+    // The heading varies by page (e.g. USA uses "New Home Gallery", Calgary "Mattamy Store"), so match every variant.
     this.salesOfficeSection = page
       .locator('section')
       .filter({
         has: page.getByRole('heading', {
-          name: /Showhome Parade|Sales Office|Sales Centre|New Home Gallery/i,
+          name: SALES_OFFICE_HEADING,
         }),
       })
       .first();
@@ -619,9 +622,7 @@ export class QMIPage extends SearchablePage {
       return this.salesOfficeSection;
     }
 
-    const salesOfficeHeading = this.page
-      .getByText(/Showhome Parade|Sales Office|Sales Centre|New Home Gallery/i)
-      .first();
+    const salesOfficeHeading = this.page.getByText(SALES_OFFICE_HEADING).first();
 
     await salesOfficeHeading.waitFor({ state: 'attached', timeout: 5000 }).catch(() => undefined);
 
