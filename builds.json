@@ -1,5 +1,27 @@
 [
   {
+    "buildNumber": 348,
+    "buildId": "50278375522",
+    "runType": "Smoke",
+    "environment": "PROD",
+    "location": "ALL",
+    "browser": "Chrome + Mobile Safari (iPhone 14)",
+    "branch": "main",
+    "commit": "6b2a82f",
+    "workflowRunUrl": "https://github.com/SudhansuSD/mattamyhomes_automation/actions/runs/50278375522",
+    "buildPath": "smoke/prod/348",
+    "timestamp": "2026-12-18T11:48:31.556Z",
+    "stats": {
+      "total": 144,
+      "passed": 131,
+      "failed": 11,
+      "broken": 0,
+      "skipped": 2,
+      "passPercentage": 92
+    },
+    "status": "failed"
+  },
+  {
     "buildNumber": 347,
     "buildId": "50038852355",
     "runType": "Smoke",
@@ -196,28 +218,6 @@
       "passPercentage": 99
     },
     "status": "failed"
-  },
-  {
-    "buildNumber": 338,
-    "buildId": "48097556859",
-    "runType": "Smoke",
-    "environment": "PROD",
-    "location": "ALL",
-    "browser": "Chrome + Mobile Safari (iPhone 14)",
-    "branch": "main",
-    "commit": "6b2a82f",
-    "workflowRunUrl": "https://github.com/SudhansuSD/mattamyhomes_automation/actions/runs/48097556859",
-    "buildPath": "smoke/prod/338",
-    "timestamp": "2026-12-08T16:36:22.081Z",
-    "stats": {
-      "total": 144,
-      "passed": 142,
-      "failed": 0,
-      "broken": 0,
-      "skipped": 2,
-      "passPercentage": 100
-    },
-    "status": "passed"
   },
   {
     "buildNumber": 311,
