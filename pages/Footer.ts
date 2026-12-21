@@ -11,16 +11,18 @@ export type FooterNavigationLink = {
 
 export class Footer extends BasePage {
   readonly footerSection: Locator;
-  readonly privacyPolicyLink: Locator;
+  readonly privacyNoticeLink: Locator;
 
   /** Sets up the page object with the locators it needs. */
   constructor(page: Page) {
     super(page);
 
     this.footerSection = getFooter(page);
-    this.privacyPolicyLink = page.getByRole('link', {
-      name: /Privacy Policy/i,
-    });
+    // Scoped to the footer: lead-form consent copy elsewhere links a separate /privacy-policy page.
+    this.privacyNoticeLink = this.footerSection
+      .getByRole('link', { name: /Privacy Notice/i })
+      .and(this.footerSection.locator('a[href="/privacy-policies"]'))
+      .first();
   }
 
   // Footer Validation
@@ -33,11 +35,11 @@ export class Footer extends BasePage {
       await this.footerSection.waitFor({ state: 'visible' });
 
       await this.assertVisible(
-        this.privacyPolicyLink,
-        'Privacy Policy footer link should be visible',
+        this.privacyNoticeLink,
+        'Privacy Notice footer link should be visible',
       );
 
-      await this.privacyPolicyLink.hover();
+      await this.privacyNoticeLink.hover();
     });
   }
 

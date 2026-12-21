@@ -107,6 +107,6 @@ export const FOOTER_PAGE_LINKS: readonly NavLink[] = [
 export const FOOTER_LEGAL_LINKS: readonly NavLink[] = [
   { name: 'Accessibility', url: '/accessibility' },
   { name: 'Legal Disclaimers', url: '/legal-disclaimers' },
-  { name: 'Privacy Policy', url: '/privacy-policies' },
+  { name: 'Privacy Notice', url: '/privacy-policies' },
   { name: 'Terms and Conditions', url: '/terms-and-conditions' },
 ];

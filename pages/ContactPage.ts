@@ -291,7 +291,7 @@ export class ContactPage extends BasePage {
       const expectedFooterLinks = [
         { name: 'Customer Care', href: '/customer-care' },
         { name: 'Contact Us', href: '/contact' },
-        { name: 'Privacy Policy', href: '/privacy-policies' },
+        { name: 'Privacy Notice', href: '/privacy-policies' },
         { name: 'Terms and Conditions', href: '/terms-and-conditions' },
       ];
 

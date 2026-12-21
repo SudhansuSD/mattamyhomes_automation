@@ -329,8 +329,8 @@ const ENVIRONMENT_LOCATION_OVERRIDES = {
           planType: 'Condo',
         },
       },
-      qmiAddress: '14 Yorkville Drive SW',
-      qmiPath: '/alberta/calgary/calgary/yorkville/brinkley-ii/14-yorkville-drive-sw',
+      qmiAddress: '33 Cityline Crescent NE',
+      qmiPath: '/alberta/calgary/calgary/cityscape/lawson/33-cityline-crescent-ne',
       planName: 'Maclaren',
       expectedPlanPath: '/alberta/calgary/calgary/yorkville/maclaren',
       aboutUsLinks: [

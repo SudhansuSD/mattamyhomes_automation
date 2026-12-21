@@ -1,6 +1,6 @@
 /**
  * ENV=STAGE LOCATION=USA npx playwright test tests/footerNavigation.spec.ts --project=Chrome
- * Footer navigation validation: Privacy Policy link, social links and the
+ * Footer navigation validation: Privacy Notice link, social links and the
  * newsletter signup.
  */
 
@@ -35,7 +35,7 @@ test.describe('Footer Navigation - ALL', () => {
     });
   });
 
-  test(`@smoke @regression | ALL | Footer should be visible with Privacy Policy link`, async ({
+  test(`@smoke @regression | ALL | Footer should be visible with Privacy Notice link`, async ({
     page,
   }) => {
     const footer = new Footer(page);

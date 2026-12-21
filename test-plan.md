@@ -206,7 +206,7 @@ Playwright spec files, so this document stays in sync with the codebase.
 
 | ID | Test Case | Tags | Code |
 |---|---|---|:---:|
-| FOOTERNAVIGATION-001 | ALL Footer should be visible with Privacy Policy link | @smoke @regression | ✅ |
+| FOOTERNAVIGATION-001 | ALL Footer should be visible with Privacy Notice link | @smoke @regression | ✅ |
 | FOOTERNAVIGATION-002 | ALL Footer should expose the site page and legal links | @smoke @regression | ✅ |
 | FOOTERNAVIGATION-003 | ALL Footer social links should be present and linked | @regression | ✅ |
 | FOOTERNAVIGATION-004 | ALL Footer newsletter signup should validate email input | @regression | ✅ |

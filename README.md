@@ -107,7 +107,7 @@ pass. `contactPage` and `customerCarePage` run once but label each test with the
 country it actually exercises, so their tests land under USA or CAN individually.
 
 `ALL` is for suites whose assertions do not vary by country — `staticLegalPages`
-and `footerNavigation` (footer visibility, Privacy Policy link, absolute social
+and `footerNavigation` (footer visibility, Privacy Notice link, absolute social
 hrefs, newsletter validation are all structural checks). They run once rather
 than repeating identical assertions in every pass. If a country-specific
 expectation is ever added to one of them, drop it from

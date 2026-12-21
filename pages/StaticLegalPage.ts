@@ -23,14 +23,14 @@ export const STATIC_LEGAL_PAGES: readonly StaticLegalPageConfig[] = [
   {
     name: 'Privacy Policies',
     path: '/privacy-policies',
-    expectedTitle: /Privacy Policy \| Mattamy Homes/i,
+    expectedTitle: /Privacy Notice \| Mattamy Homes/i,
     headings: [
-      /Mattamy Homes Privacy Policy/i,
-      /Privacy Policy/i,
-      /SMS Privacy Policy/i,
+      /Mattamy Homes Privacy Notice/i,
+      /Privacy Notice/i,
+      /SMS Privacy Notice/i,
       /SMS Terms of Service/i,
     ],
-    contentChecks: ['Mattamy Homes Privacy Policy', 'SMS Privacy Policy', 'SMS Terms of Service'],
+    contentChecks: ['Mattamy Homes Privacy Notice', 'SMS Privacy Notice', 'SMS Terms of Service'],
     requiredLinks: [
       { label: 'privacy policy detail link', href: /\/privacy-policy/i },
       { label: 'SMS privacy policy link', href: /\/sms-privacy-policy/i },
