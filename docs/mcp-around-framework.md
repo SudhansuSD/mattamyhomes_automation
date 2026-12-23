@@ -30,8 +30,8 @@ Ask the MCP-enabled assistant to create `data/mcp-requirement.json` using this s
   "acceptanceCriteria": ["Expected behavior 1"],
   "comments": ["Relevant product note or CI note"],
   "labels": ["search", "navigation"],
-  "sourceUrl": "https://www.mattamyhomes.com/source",
-  "targetUrl": "https://www.mattamyhomes.com/target"
+  "sourceUrl": "https://mattamyhomes.com/source",
+  "targetUrl": "https://mattamyhomes.com/target"
 }
 ```
 

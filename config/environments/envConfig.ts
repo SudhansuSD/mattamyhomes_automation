@@ -7,7 +7,7 @@ const ENVIRONMENT_CONFIGS = {
   },
   PROD: {
     name: 'PROD',
-    baseURL: 'https://www.mattamyhomes.com',
+    baseURL: 'https://mattamyhomes.com',
   },
 } as const;
 
