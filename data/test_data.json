@@ -114,6 +114,12 @@
           "emailPrefix": "qa-automation_promo_",
           "community": "Celebration - Island Village",
           "questions": "Automation validation for Hometown Heroes promo page."
+        },
+        "activeAdult": {
+          "region": "usa",
+          "phone": "7725551212",
+          "zip": "34987",
+          "emailPrefix": "qa-automation_activeadult_"
         }
       }
     }

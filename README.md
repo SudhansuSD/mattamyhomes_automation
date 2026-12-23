@@ -302,6 +302,21 @@ It fetches the ticket via the Atlassian MCP connector and writes `data/requireme
 they are **not** callable from the `scripts/*` Node tools or CI, so keep path (a) for
 unattended runs. See [`.claude/commands/requirement-fetch.md`](.claude/commands/requirement-fetch.md).
 
+**c) From the Jira QA agent's verified scenarios.** The Jira QA agent is a separate project
+that checks a ticket live on STAGE and posts the evidence to Jira. Once it has run, convert
+the scenarios it saw pass into regression specs here:
+
+```
+/qa-to-suite MTTMY-1234
+```
+
+It reads `results/<TICKET>/scenarios.json` and `results.json` from the agent's folder
+(second argument, else `QA_AGENT_DIR`, else `../qa_agent/qa-agent`), converts only
+automatable scenarios recorded as `Pass`, shows a plan for approval, then writes specs and
+page-object changes, reviews them with `/test-code-review`, and runs them for both countries
+on desktop and mobile. It never calls Jira and never writes to the agent's folder. See
+[`skills/qa-to-suite/SKILL.md`](skills/qa-to-suite/SKILL.md).
+
 ---
 
 ## 8. Environment variables

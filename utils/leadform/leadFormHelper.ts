@@ -243,6 +243,7 @@ export async function checkConsentIfPresent(form: Locator): Promise<void> {
 
   if (await named.count()) {
     await named.check({ force: true }).catch(() => undefined);
+    await expectRealEstateAgentUnchecked(form);
     return;
   }
 
@@ -251,15 +252,26 @@ export async function checkConsentIfPresent(form: Locator): Promise<void> {
 
   for (let i = 0; i < count; i++) {
     const candidate = fallbackCheckboxes.nth(i);
-    const label = await candidate.getAttribute('aria-label').catch(() => null);
+    // The agent box is labelled by a <label>, not aria-label, so read every label source.
+    const label = await candidate
+      .evaluate((input) =>
+        [
+          input.getAttribute('aria-label') ?? '',
+          input.getAttribute('name') ?? '',
+          ...Array.from((input as HTMLInputElement).labels ?? []).map((l) => l.textContent ?? ''),
+        ].join(' '),
+      )
+      .catch(() => '');
 
-    if (label && /real estate agent/i.test(label)) {
+    if (/real estate agent|realestate/i.test(label)) {
       continue;
     }
 
     await candidate.check({ force: true }).catch(() => undefined);
-    return;
+    break;
   }
+
+  await expectRealEstateAgentUnchecked(form);
 }
 
 /** Submit-button selector in CSS, not by role: the promo popup aria-hides `#root`, which empties role lookups. */
@@ -680,9 +692,42 @@ function getLeadFormFieldLocator(form: Locator, field: LeadFormField): Locator {
       'buyer',
     ),
     countryOfResidence: findSelectByLabel(form, /country of residence/i, 'country'),
+    smsConsent: getSmsConsentCheckbox(form),
+    realEstateAgent: getRealEstateAgentCheckbox(form),
+    communityOfInterest: findSelectByLabel(form, /community of interest/i, 'community-of-interest'),
+    homeTypes: findSelectByLabel(form, /home types?/i, 'home-type'),
+    priceRanges: findSelectByLabel(form, /price ranges?/i, 'price-range'),
   };
 
   return locators[field];
+}
+
+/** Get the SMS / promotional-messages consent checkbox. */
+export function getSmsConsentCheckbox(form: Locator): Locator {
+  return form
+    .getByRole('checkbox', { name: /text messages \(SMS\)|SMS Privacy Policy/i })
+    .or(form.locator('input[type="checkbox"][name*="sms" i]'));
+}
+
+/** Get the "I am a Real Estate Agent" checkbox, which an automated lead must never tick. */
+export function getRealEstateAgentCheckbox(form: Locator): Locator {
+  return form
+    .getByRole('checkbox', { name: /real estate agent/i })
+    .or(form.locator('input[type="checkbox"][name="realestate" i]'));
+}
+
+/** Fails when the form has the agent checkbox and it ended up ticked. */
+export async function expectRealEstateAgentUnchecked(form: Locator): Promise<void> {
+  const agentCheckbox = getRealEstateAgentCheckbox(form).first();
+
+  if (!(await agentCheckbox.count())) {
+    return;
+  }
+
+  await expect(
+    agentCheckbox,
+    'Automated leads must not be tagged as a real estate agent in the CRM',
+  ).not.toBeChecked();
 }
 
 /** Locates the comments / questions textarea. */
@@ -712,6 +757,11 @@ function getLeadFormFieldLabel(field: LeadFormField): string {
     newBudget: 'Budget',
     firstTimeHomeBuyer: 'First Time Home Buyer',
     countryOfResidence: 'Country of Residence',
+    smsConsent: 'SMS consent',
+    realEstateAgent: 'I am a Real Estate Agent',
+    communityOfInterest: 'Community of Interest',
+    homeTypes: 'Home Types',
+    priceRanges: 'Price Ranges',
   };
 
   return labels[field];
@@ -827,6 +877,11 @@ export async function reportLeadFormShape(form: Locator, formName: string): Prom
     newBudget: findSelectByLabel(form, /budget/i, 'budget'),
     firstTimeHomeBuyer: findSelectByLabel(form, /first.?time/i, 'firsttime'),
     countryOfResidence: findSelectByLabel(form, /country of residence/i, 'country'),
+    smsConsent: getLeadFormFieldLocator(form, 'smsConsent'),
+    realEstateAgent: getLeadFormFieldLocator(form, 'realEstateAgent'),
+    communityOfInterest: getLeadFormFieldLocator(form, 'communityOfInterest'),
+    homeTypes: getLeadFormFieldLocator(form, 'homeTypes'),
+    priceRanges: getLeadFormFieldLocator(form, 'priceRanges'),
   };
 
   const expected = getExpectedLeadFormFields(location, formName);

@@ -24,6 +24,10 @@ A slash command in `.claude/commands/` dispatches to a skill. It should name the
 
 - `test-generator`
 
+## Current Jira QA Agent Skills
+
+- `qa-to-suite` - converts the scenarios the separate Jira QA agent verified for a ticket into specs here
+
 ## Current Mobile Skills
 
 
@@ -57,6 +61,14 @@ Claude Code can generate page objects and tests for a page through:
 ```text
 /test-generator <URL to automate>
 ```
+
+Claude Code can turn the scenarios the Jira QA agent verified for a ticket into regression specs through:
+
+```text
+/qa-to-suite <TICKET-KEY> [path to the qa-agent folder]
+```
+
+The agent folder defaults to `QA_AGENT_DIR`, then `../qa_agent/qa-agent`.
 
 Claude Code can apply the automation quality guard through:
 

@@ -633,6 +633,86 @@ export class MPCPage extends BasePage {
     });
   }
 
+  /** Opens each neighborhood from the MPC cards until one lists quick move-ins; returns it and their paths. */
+  async openFirstNeighborhoodWithQuickMoveIns(): Promise<{
+    neighborhoodPath: string;
+    quickMoveInPaths: string[];
+  }> {
+    return this.step('Open the first neighborhood that lists quick move-ins', async () => {
+      await this.scrollTo(this.neighborhoodSection);
+      await expect(this.neighborhoodSection).toBeVisible({ timeout: 15000 });
+
+      const neighborhoodPaths = [
+        ...new Set(
+          await this.getNeighborhoodCardLinks().evaluateAll((links) =>
+            links.map((link) => new URL(link.getAttribute('href') ?? '', location.href).pathname),
+          ),
+        ),
+      ];
+
+      expect(neighborhoodPaths.length, 'MPC page should show neighborhood cards').toBeGreaterThan(
+        0,
+      );
+
+      for (const neighborhoodPath of neighborhoodPaths) {
+        await this.gotoAndVerifyResponse(this.buildFullUrl(neighborhoodPath));
+        await this.waitForPageReady();
+        await this.ensurePageRendered();
+        await this.dismissPromoPopupIfPresent({ appearTimeout: 2000 });
+
+        const quickMoveInPaths = await this.getQuickMoveInPathsUnder(neighborhoodPath);
+
+        await this.reportValue(
+          `Neighborhood ${neighborhoodPath}`,
+          `${quickMoveInPaths.length} quick move-in link(s)`,
+        );
+
+        if (quickMoveInPaths.length) {
+          return { neighborhoodPath, quickMoveInPaths };
+        }
+      }
+
+      throw new Error(
+        `None of the ${neighborhoodPaths.length} neighborhoods of this MPC lists a quick move-in home: ${neighborhoodPaths.join(', ')}`,
+      );
+    });
+  }
+
+  /** Clicks a quick move-in card on the neighborhood page and waits for its detail page. */
+  async openQuickMoveIn(quickMoveInPath: string): Promise<void> {
+    await this.step(`Open quick move-in ${quickMoveInPath}`, async () => {
+      // A card links its image and its title to the same home, so any visible one is equivalent.
+      const card = this.page
+        .locator(`a[href="${quickMoveInPath}"]`)
+        .filter({ visible: true })
+        .first();
+
+      await this.scrollIntoCenter(card);
+      await this.neutralizeChatWidget();
+      await card.click({ noWaitAfter: true });
+      await this.page.waitForURL(
+        (url) =>
+          url.pathname.replace(/^\/(us|ca)(?=\/)/i, '').replace(/\/$/, '') === quickMoveInPath,
+        { timeout: 30_000 },
+      );
+      await this.waitForPageReady();
+      await this.ensurePageRendered();
+      await this.dismissPromoPopupIfPresent({ appearTimeout: 2000 });
+    });
+  }
+
+  /** Paths of the quick move-in homes linked under a neighborhood: its plan, then the address. */
+  private async getQuickMoveInPathsUnder(neighborhoodPath: string): Promise<string[]> {
+    const depth = neighborhoodPath.split('/').filter(Boolean).length + 2;
+    const hrefs = await this.page
+      .locator(`a[href^="${neighborhoodPath}/"]`)
+      .evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''));
+
+    return [...new Set(hrefs.map((href) => href.replace(/\/$/, '')))].filter(
+      (href) => href.split('/').filter(Boolean).length === depth,
+    );
+  }
+
   /** Returns the visible neighborhood card links that sit under this MPC. */
   private getNeighborhoodCardLinks(): Locator {
     return this.neighborhoodSection.locator('a[href]:visible');

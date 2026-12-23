@@ -1,8 +1,15 @@
 import { expect, Locator, Page } from '@playwright/test';
+import { getEnvConfig } from '../config/environments/envConfig';
 import { escapeRegex, getFooter } from '../utils/web/pageObjectUtils';
 import { BasePage } from './BasePage';
 
 /* Design Studio page object: hero, product overview, market selector and title CTA. */
+
+/** One market entry in the "Find your Design Studio" panel. */
+export type MarketDesignStudioLink = {
+  label: string;
+  href: string;
+};
 
 export class DesignStudioPage extends BasePage {
   static readonly PATH = '/design-studio';
@@ -91,9 +98,22 @@ export class DesignStudioPage extends BasePage {
     });
   }
 
-  /** Expands the market panel and checks every market links to its own design studio page that resolves. */
-  async validateMarketSelector(): Promise<void> {
-    await this.step('Validate Design Studio market panel', async () => {
+  /** Opens the country home page, then the Design Studio page directly. */
+  async openDirect(): Promise<void> {
+    await this.step('Open Design Studio directly', async () => {
+      const { baseURL } = getEnvConfig();
+
+      await this.navigate();
+      await this.gotoAndVerifyResponse(
+        `${baseURL}${this.location.homeURL}${DesignStudioPage.PATH}`,
+      );
+      await this.verifyDesignStudioLanding();
+    });
+  }
+
+  /** Expands the market panel and returns each market's label and design studio href. */
+  async getMarketDesignStudioLinks(): Promise<MarketDesignStudioLink[]> {
+    return this.step('Expand the market panel and read its links', async () => {
       await this.scrollIntoCenter(this.marketPanelExpander);
       await expect(
         this.marketPanelExpander,
@@ -110,12 +130,37 @@ export class DesignStudioPage extends BasePage {
         })
         .toBeGreaterThan(1);
 
-      const links = await this.marketDesignStudioLinks.evaluateAll((elements) =>
+      return this.marketDesignStudioLinks.evaluateAll((elements) =>
         elements.map((element) => ({
           label: (element.textContent || '').trim(),
           href: element.getAttribute('href') || '',
         })),
       );
+    });
+  }
+
+  /** Clicks a market in the expanded panel and waits for its design studio page. */
+  async openMarketDesignStudio(link: MarketDesignStudioLink): Promise<void> {
+    await this.step(`Open ${link.label} design studio from the market panel`, async () => {
+      const marketLink = this.page.locator(`a[href="${link.href}"]:visible`);
+
+      await this.scrollIntoCenter(marketLink);
+      await this.neutralizeChatWidget();
+      await marketLink.click({ noWaitAfter: true });
+      await this.page.waitForURL(
+        (url) => url.pathname.replace(/^\/(us|ca)(?=\/)/i, '').replace(/\/$/, '') === link.href,
+        { timeout: 30_000 },
+      );
+      await this.waitForPageReady();
+      await this.ensurePageRendered();
+      await this.dismissPromoPopupIfPresent({ appearTimeout: 2000 });
+    });
+  }
+
+  /** Expands the market panel and checks every market links to its own design studio page that resolves. */
+  async validateMarketSelector(): Promise<void> {
+    await this.step('Validate Design Studio market panel', async () => {
+      const links = await this.getMarketDesignStudioLinks();
 
       await this.reportValue(
         `Design Studio markets (${links.length})`,

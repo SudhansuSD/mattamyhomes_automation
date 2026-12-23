@@ -799,6 +799,32 @@ export class QMIPage extends SearchablePage {
     });
   }
 
+  /** Checks the breadcrumb links each ancestor in the current URL: the market, then the community down to the plan. */
+  async verifyBreadcrumbMatchesUrl(): Promise<void> {
+    await this.step('Verify breadcrumb matches the URL', async () => {
+      const segments = getPathSegments(
+        new URL(this.page.url()).pathname.replace(/^\/(us|ca)(?=\/)/i, ''),
+      );
+      // The city (third segment) has no page of its own, so the breadcrumb skips it.
+      const ancestorPaths = [
+        2,
+        ...Array.from({ length: segments.length - 4 }, (_, i) => i + 4),
+      ].map((depth) => `/${segments.slice(0, depth).join('/')}`);
+
+      await expect(this.breadcrumb).toBeVisible();
+
+      for (const ancestorPath of ancestorPaths) {
+        // The plan is linked twice (as the trail's label and its last crumb); either one counts.
+        await expect(
+          this.breadcrumb.locator(`a[href="${ancestorPath}"]`).first(),
+          `Breadcrumb should link the ancestor ${ancestorPath}`,
+        ).toBeAttached();
+      }
+
+      await this.logBreadcrumbNamesAndUrls();
+    });
+  }
+
   /** Records each breadcrumb label and URL in the report, for troubleshooting. */
   private async logBreadcrumbNamesAndUrls(): Promise<void> {
     const breadcrumbLinks = this.breadcrumb.locator('a[href]');

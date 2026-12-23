@@ -13,8 +13,9 @@ export const LOCATION_AGNOSTIC_SPECS = [
   // One sitemap covers both countries.
   'sitemapCountryPrefix.spec.ts',
   'metaDescriptionAudit.spec.ts',
-  // USA-only feature.
+  // USA-only features.
   'mpc.spec.ts',
+  'activeAdultPage.spec.ts',
   // Canada-only features.
   'condoCommunity.spec.ts',
   'condoPlan.spec.ts',

@@ -5,6 +5,7 @@ import {
 } from '../config/environments/leadSubmissionPolicy';
 import { getLocationConfig } from '../config/locations/locationConfig';
 import { MPCConfig, MPCPage } from '../pages/MPCPage';
+import { QMIPage } from '../pages/QMIPage';
 import { annotate, Severity } from '../utils/reporting/allureMeta';
 
 // MPCs are USA-only, so this suite always uses USA data whatever LOCATION says.
@@ -87,6 +88,27 @@ test.describe(`MPC page tests - ${location.country}`, () => {
     test(`@regression | ${location.country} | Validate first neighborhood navigation`, async () => {
       await test.step('Validate first neighborhood navigation', async () => {
         await mpcPage.validateFirstNeighborhoodNavigation(mpc!.url);
+      });
+    });
+  });
+
+  test.describe('Neighborhood Quick Move-In', () => {
+    test(`@regression | ${location.country} | Validate MPC neighborhood quick move-in home opens with its details and breadcrumb`, async ({
+      page,
+    }) => {
+      const qmiPage = new QMIPage(page);
+
+      const { quickMoveInPaths } = await mpcPage.openFirstNeighborhoodWithQuickMoveIns();
+
+      await mpcPage.openQuickMoveIn(quickMoveInPaths[0]);
+
+      await test.step('Validate the quick move-in home', async () => {
+        await qmiPage.verifyPageLoaded();
+        await qmiPage.verifyHeroHomeFacts();
+        await qmiPage.verifyPriceOrCTA();
+        await qmiPage.verifyBreadcrumbMatchesUrl();
+        await qmiPage.verifyHomeDesignDetails();
+        await qmiPage.verifyGetInformationCtaOpensLeadForm();
       });
     });
   });

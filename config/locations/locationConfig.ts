@@ -1,7 +1,8 @@
 import { getEnvConfig } from '../environments/envConfig';
 
 // Per-environment location data. `homeURL` (/us or /ca) is what selects the country; `promoURL`
-// is null when there is no promotion; `galleryMpc` is used because the main `mpc` has no gallery.
+// is null when there is no promotion; `activeAdultURL` is null where the country has no 55+ landing
+// page; `galleryMpc` is used because the main `mpc` has no gallery.
 const ENVIRONMENT_LOCATION_OVERRIDES = {
   STAGE: {
     USA: {
@@ -9,6 +10,7 @@ const ENVIRONMENT_LOCATION_OVERRIDES = {
       queryParam: 'country=USA',
       homeURL: '/us',
       promoURL: '/florida/orlando/promos/hometown-heroes',
+      activeAdultURL: '/active-adult-55-plus',
       market: 'Charlotte',
       mpc: [
         {
@@ -121,6 +123,7 @@ const ENVIRONMENT_LOCATION_OVERRIDES = {
       queryParam: 'country=CAN',
       homeURL: '/ca',
       promoURL: '/alberta/calgary/promos/quick-move-in',
+      activeAdultURL: null,
       market: 'Calgary',
       community: 'Yorkville',
       communityPath: '/alberta/calgary/calgary/yorkville',
@@ -206,6 +209,7 @@ const ENVIRONMENT_LOCATION_OVERRIDES = {
       queryParam: 'country=USA',
       homeURL: '/us',
       promoURL: '/florida/orlando/promos/hometown-heroes',
+      activeAdultURL: '/active-adult-55-plus',
       market: 'Phoenix',
       mpc: [
         {
@@ -314,6 +318,7 @@ const ENVIRONMENT_LOCATION_OVERRIDES = {
       queryParam: 'country=CAN',
       homeURL: '/ca',
       promoURL: '/alberta/calgary/promos/quick-move-in',
+      activeAdultURL: null,
       market: 'Greater Toronto Area',
       community: 'Yorkville',
       communityPath: '/alberta/calgary/calgary/yorkville',

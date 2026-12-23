@@ -32,6 +32,8 @@ Repo-local skills live in `skills/`, one folder per skill:
   reviewing automation code
 - `skills/code-healer/SKILL.md` - apply when remediating that
   review's findings
+- `skills/qa-to-suite/SKILL.md` - apply when converting the scenarios the Jira
+  QA agent verified for a ticket into specs here
 - `skills/git-commit-push/SKILL.md` - apply when committing and pushing changes
 - `skills/shared/references/playwright-craft.md` - locator, synchronization,
   assertion, reuse, and typing rationale, read on demand by either guard

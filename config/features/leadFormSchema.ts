@@ -9,12 +9,32 @@ export type LeadFormField =
   | 'desiredMoveDate'
   | 'newBudget'
   | 'firstTimeHomeBuyer'
-  | 'countryOfResidence';
+  | 'countryOfResidence'
+  | 'smsConsent'
+  | 'realEstateAgent'
+  | 'communityOfInterest'
+  | 'homeTypes'
+  | 'priceRanges';
 
 /** Fields every lead form in a country must expose. */
 const REQUIRED_BY_LOCATION: Record<LocationKey, readonly LeadFormField[]> = {
-  USA: ['bedroomCount', 'desiredMoveDate', 'newBudget', 'countryOfResidence'],
-  CAN: ['bedroomCount', 'desiredMoveDate', 'newBudget', 'firstTimeHomeBuyer', 'countryOfResidence'],
+  USA: [
+    'bedroomCount',
+    'desiredMoveDate',
+    'newBudget',
+    'countryOfResidence',
+    'smsConsent',
+    'realEstateAgent',
+  ],
+  CAN: [
+    'bedroomCount',
+    'desiredMoveDate',
+    'newBudget',
+    'firstTimeHomeBuyer',
+    'countryOfResidence',
+    'smsConsent',
+    'realEstateAgent',
+  ],
 };
 
 /** Per-form exceptions, matched on the form's evidence name. */
@@ -26,6 +46,13 @@ const FORM_EXCEPTIONS: ReadonlyArray<{
 }> = [
   { match: /standard page|broker expo/i, location: 'USA', absent: ['comments'] },
   { match: /promo/i, location: 'USA', additional: ['firstTimeHomeBuyer'] },
+  // The 55+ landing page form also asks which community and what home and price range.
+  {
+    match: /active adult/i,
+    location: 'USA',
+    additional: ['communityOfInterest', 'homeTypes', 'priceRanges'],
+  },
+  { match: /podcast/i, location: 'USA', additional: ['homeTypes', 'priceRanges'] },
 ];
 
 /** The fields this specific form is expected to expose. */
