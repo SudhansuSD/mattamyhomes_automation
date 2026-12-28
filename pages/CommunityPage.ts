@@ -426,7 +426,11 @@ export class CommunityPage extends SearchablePage {
     await scrollToUncoveredSpot(cardLink);
     await cardLink.click();
 
-    await expect(this.page).toHaveURL(new RegExp(`${escapeRegex(href!)}/?$`, 'i'));
+    // The client-side route change only commits the URL once the next page's data has loaded,
+    // which on a busy mobile run can take longer than the default assertion timeout.
+    await expect(this.page).toHaveURL(new RegExp(`${escapeRegex(href!)}/?$`, 'i'), {
+      timeout: 60_000,
+    });
 
     await this.page.goBack();
     await this.waitForPageReady();

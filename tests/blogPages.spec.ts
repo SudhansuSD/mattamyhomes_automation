@@ -30,9 +30,10 @@ test.describe(`Blog - ${location.country}`, () => {
       tags: ['regression'],
     });
 
-    await test.step('Open the blog from the footer', async () => {
-      await blogPage.openFromFooter();
-    });
+    const hasBlog = await test.step('Open the blog from the footer', async () =>
+      blogPage.openFromFooter());
+
+    test.skip(!hasBlog, `No blog for ${location.country} (declared in featureExpectations.ts)`);
   });
 
   test.describe('Blog Home', () => {

@@ -34,7 +34,9 @@ export type FeatureKey =
   | 'about.showMore'
   | 'about.investorForm'
   // Promo page
-  | 'promo.leadForm';
+  | 'promo.leadForm'
+  // Blog
+  | 'blog.footerLink';
 
 type OptionalFeatureRules = Partial<Record<LocationKey, readonly FeatureKey[]>>;
 
@@ -55,7 +57,8 @@ const OPTIONAL_BY_LOCATION: OptionalFeatureRules = {
 
 /** Per-environment exceptions, for content that only exists on one environment. */
 const OPTIONAL_BY_ENVIRONMENT: Partial<Record<string, OptionalFeatureRules>> = {
-  // PROD: { USA: ['market.discoverOurHomesSection'] },
+  // The PROD blog is US-only: the Canadian footer has no Blog link and /ca/blog redirects to /us/blog.
+  PROD: { CAN: ['blog.footerLink'] },
 };
 
 /** True when this feature is allowed to be missing for the location being run. */

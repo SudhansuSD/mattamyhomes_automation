@@ -334,8 +334,8 @@ const ENVIRONMENT_LOCATION_OVERRIDES = {
           planType: 'Condo',
         },
       },
-      qmiAddress: '33 Cityline Crescent NE',
-      qmiPath: '/alberta/calgary/calgary/cityscape/lawson/33-cityline-crescent-ne',
+      qmiAddress: '77 Cityline Crescent NE',
+      qmiPath: '/alberta/calgary/calgary/cityscape/armstrong/77-cityline-crescent-ne',
       planName: 'Maclaren',
       expectedPlanPath: '/alberta/calgary/calgary/yorkville/maclaren',
       aboutUsLinks: [

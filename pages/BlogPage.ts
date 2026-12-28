@@ -75,12 +75,21 @@ export class BlogPage extends BasePage {
 
   // Navigation
 
-  /** Opens the country home page and follows the footer Blog link to the blog home. */
-  async openFromFooter(): Promise<void> {
-    await this.step('Open the blog from the footer Blog link', async () => {
+  /** Opens the country home page and follows the footer Blog link; false when the country has no blog. */
+  async openFromFooter(): Promise<boolean> {
+    return this.step('Open the blog from the footer Blog link', async () => {
       await this.navigate();
 
       const blogLink = getFooter(this.page).getByRole('link', { name: /^Blog$/i });
+
+      if (
+        !(await this.isFeaturePresent(blogLink, 'blog.footerLink', 'Footer Blog link', {
+          state: 'attached',
+          timeout: 15_000,
+        }))
+      ) {
+        return false;
+      }
 
       await blogLink.scrollIntoViewIfNeeded();
       await this.assertVisible(blogLink, 'Footer should expose a Blog link', 15_000);
@@ -95,6 +104,8 @@ export class BlogPage extends BasePage {
       await blogLink.click({ noWaitAfter: true });
       await this.waitForSitePath(this.blogRootPath);
       await this.settleOnPage();
+
+      return true;
     });
   }
 
