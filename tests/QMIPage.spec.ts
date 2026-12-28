@@ -81,6 +81,28 @@ test.describe(`QMI Detail Page Tests - ${location.country}`, () => {
         await qmiPage.verifyHomeFeatures();
       });
     });
+
+    test(`@regression | ${location.country} | Validate QMI Videos, 360 Tours and Photos tabs`, async () => {
+      await test.step('Select each media type tab and check its media', async () => {
+        await qmiPage.verifyMediaTypeTabs();
+      });
+    });
+  });
+
+  // PRICING - CMS blocks, validated when the home renders them
+
+  test.describe('Pricing & Financing', () => {
+    test(`@regression | ${location.country} | Validate QMI estimated monthly payment`, async () => {
+      await test.step('Validate estimated P&I against the price', async () => {
+        await qmiPage.verifyEstimatedPayment();
+      });
+    });
+
+    test(`@regression | ${location.country} | Validate QMI Get Pre-Qualified link`, async () => {
+      await test.step('Validate Get Pre-Qualified link target', async () => {
+        await qmiPage.verifyPreQualifyLink();
+      });
+    });
   });
 
   test.describe('Sales Office & Related Homes', () => {

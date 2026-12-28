@@ -66,7 +66,7 @@ for (const locationKey of COUNTRIES) {
       });
     });
 
-    test(`@smoke @regression | ${location.country} | Design Studio page should load with valid shell and content from the ${entryPoint}`, async () => {
+    test(`@regression | ${location.country} | Design Studio page should load with valid shell and content from the ${entryPoint}`, async () => {
       await test.step('Validate page shell', async () => {
         await designStudioPage.validatePageShell();
       });
@@ -84,6 +84,12 @@ for (const locationKey of COUNTRIES) {
     test(`@regression | ${location.country} | Design Studio Title CTA should link to a destination`, async () => {
       await test.step('Validate Title CTA', async () => {
         await designStudioPage.validateTitleCta();
+      });
+    });
+
+    test(`@regression | ${location.country} | Design Studio FAQs should open and expand an answer`, async () => {
+      await test.step('Follow View FAQs and validate the FAQ page', async () => {
+        await designStudioPage.validateFaqs();
       });
     });
 

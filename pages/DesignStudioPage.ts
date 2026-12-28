@@ -1,5 +1,6 @@
 import { expect, Locator, Page } from '@playwright/test';
 import { getEnvConfig } from '../config/environments/envConfig';
+import { FaqAccordion } from '../support/FaqAccordion';
 import { escapeRegex, getFooter } from '../utils/web/pageObjectUtils';
 import { BasePage } from './BasePage';
 
@@ -20,9 +21,16 @@ export class DesignStudioPage extends BasePage {
   readonly marketPanelExpander: Locator;
   readonly marketDesignStudioLinks: Locator;
 
+  /** The View FAQs link and the FAQ page behind it. */
+  private readonly faq: FaqAccordion;
+
   /** Sets up the page object with the locators it needs. */
   constructor(page: Page) {
     super(page);
+    this.faq = new FaqAccordion(page, {
+      report: (message, value) => this.reportValue(message, value),
+      waitForPageReady: () => this.waitForPageReady(),
+    });
 
     this.header = page.locator('header').first();
     this.main = page.locator('main').first();
@@ -95,6 +103,18 @@ export class DesignStudioPage extends BasePage {
         .toBeGreaterThan(120);
 
       await this.reportValue('Design Studio content length', await this.getMainTextLength());
+    });
+  }
+
+  /** Follows View FAQs to the Design Studio FAQ page and checks its heading and accordion. */
+  async validateFaqs(): Promise<void> {
+    await this.step('Validate Design Studio FAQs', async () => {
+      if (
+        await this.isFeaturePresent(this.faq.viewFaqsLink, 'designStudio.faq', 'Design Studio FAQs')
+      ) {
+        // Title wording is CMS data, so only its presence is checked here.
+        await this.faq.verifyFaqPage({ path: `${DesignStudioPage.PATH}/faqs` });
+      }
     });
   }
 

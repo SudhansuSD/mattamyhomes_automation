@@ -506,6 +506,137 @@ export class MarketPage extends BasePage {
     });
   }
 
+  /** The search-results tab named "<tab> <count>", e.g. "Plans 31". */
+  private searchResultsTab(tabName: string): Locator {
+    return this.page
+      .getByRole('button', { name: new RegExp(`^${escapeRegex(tabName)}\\s+\\d+`, 'i') })
+      .filter({ visible: true })
+      .first();
+  }
+
+  /** Reads the count a search-results tab shows right now; quick, so it can be polled. */
+  private async readSearchTabCount(tabName: string): Promise<number> {
+    const tab = this.searchResultsTab(tabName);
+    const name =
+      (await tab.getAttribute('aria-label', { timeout: 2_000 }).catch(() => null)) ??
+      (await tab.innerText({ timeout: 2_000 }).catch(() => ''));
+
+    return Number((name.match(/\d+/) ?? ['NaN'])[0]);
+  }
+
+  /** Checks each "View N Floorplans / Quick Move-Ins" link opens search showing those N results. */
+  async validateDiscoverOurHomesCounts(): Promise<void> {
+    await this.step('Validate Discover Our Homes counts match search results', async () => {
+      await this.page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      const section = await this.getDiscoverOurHomesSection();
+      const discoverSection = await this.requireFeature(
+        section && (await this.isSectionVisible(section)) ? section : null,
+        'market.discoverOurHomesSection',
+        'Discover Our Homes section',
+      );
+
+      if (!discoverSection) {
+        return;
+      }
+
+      const countLinks = discoverSection.getByRole('link', {
+        name: /^View \d+ (?:Floorplans|Quick Move-Ins)$/i,
+      });
+      const linkCount = await countLinks.count();
+      expect(linkCount, 'Discover Our Homes should show its result counts').toBeGreaterThan(0);
+
+      const marketUrl = this.page.url();
+
+      for (let index = 0; index < linkCount; index++) {
+        const link = countLinks.nth(index);
+        const label = (await link.innerText()).trim();
+        const promised = Number((label.match(/\d+/) ?? ['NaN'])[0]);
+        const tabName = /Floorplans/i.test(label) ? 'Plans' : 'Quick Move-Ins';
+
+        await link.scrollIntoViewIfNeeded();
+        await link.click();
+        await expect(this.page, `${label} should open search results`).toHaveURL(/\/search\?/i, {
+          timeout: 30_000,
+        });
+
+        await expect(
+          this.searchResultsTab(tabName),
+          `Search should show a ${tabName} results tab`,
+        ).toBeVisible({ timeout: 30_000 });
+        await this.waitForPageReady();
+
+        // The tabs read 0 while results load, so poll until the count settles on the promised value.
+        let shown = Number.NaN;
+        await expect
+          .poll(
+            async () => {
+              shown = await this.readSearchTabCount(tabName);
+              return shown;
+            },
+            {
+              message: `"${label}" should open search showing ${promised} ${tabName}`,
+              timeout: 30_000,
+            },
+          )
+          .toBe(promised);
+        await this.reportValue(`${label} opened`, `${this.page.url()} | ${tabName} tab: ${shown}`);
+
+        await this.gotoAndVerifyResponse(marketUrl);
+        await this.waitForPageReady();
+        await this.page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      }
+    });
+  }
+
+  /** The city links in the market intro, each into search filtered to that city. */
+  private get cityLinks(): Locator {
+    return this.page
+      .getByRole('region', { name: /Sales center contact and quick links/i })
+      .locator('a[href*="city="]');
+  }
+
+  /** Checks every city link targets its own city, and the first opens results in that city only. */
+  async validateCityLinks(): Promise<void> {
+    await this.step('Validate market city links', async () => {
+      if (!(await this.isFeaturePresent(this.cityLinks, 'market.cityLinks', 'Market city links'))) {
+        return;
+      }
+
+      const links = this.cityLinks;
+      const count = await links.count();
+
+      for (let index = 0; index < count; index++) {
+        const link = links.nth(index);
+        const city = (await link.innerText()).trim();
+        const target = new URL(this.buildFullUrl(await link.getAttribute('href')));
+
+        expect(target.pathname, `${city} link should open search`).toMatch(/\/search$/i);
+        expect(target.searchParams.get('city'), `${city} link should filter to ${city}`).toBe(city);
+      }
+
+      await this.reportValue('City links checked', count);
+
+      const first = links.first();
+      const city = (await first.innerText()).trim();
+      const cards = this.page.locator('#ProductInfo:visible');
+
+      await first.scrollIntoViewIfNeeded();
+      await first.click();
+      await expect(this.page, `${city} link should open search filtered to ${city}`).toHaveURL(
+        (url) => url.searchParams.get('city') === city,
+        { timeout: 30_000 },
+      );
+      await expect(cards.first(), `${city} should return at least one community`).toBeVisible({
+        timeout: 30_000,
+      });
+
+      const outsideCity = (await cards.allInnerTexts()).filter(
+        (text) => !new RegExp(escapeRegex(city), 'i').test(text),
+      );
+      expect(outsideCity, `Every result should be in ${city}`).toEqual([]);
+    });
+  }
+
   /** Checks the market links to both plan and quick move-in search results. */
   async validateMarketSearchLinks(): Promise<void> {
     await this.step('Validate market search links', async () => {

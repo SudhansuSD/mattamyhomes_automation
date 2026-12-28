@@ -9,6 +9,9 @@ import {
   toTitleCase,
 } from '../utils/web/pageObjectUtils';
 import { SearchablePage } from './SearchablePage';
+import { CommunityEmbeds } from '../support/CommunityEmbeds';
+import { MediaGallery } from '../support/MediaGallery';
+import { PaymentEstimate } from '../support/PaymentEstimate';
 import {
   clickSubmit,
   expectInvalidEmailErrorInForm,
@@ -53,7 +56,6 @@ export class QMIPage extends SearchablePage {
   readonly uTourCta: Locator;
   readonly uTourSection: Locator;
   readonly interactiveFloorPlanSection: Locator;
-  readonly communitySitemapSection: Locator;
   readonly homeDesignDetailsSection: Locator;
   readonly homeFeaturesSection: Locator;
   readonly salesOfficeSection: Locator;
@@ -61,9 +63,25 @@ export class QMIPage extends SearchablePage {
   readonly relatedQmiCards: Locator;
   readonly successDialogModal: Locator;
 
+  /** The Videos / 360 Tours / Photos carousel. */
+  private readonly mediaGallery: MediaGallery;
+
+  /** The community site map frame. */
+  private readonly embeds: CommunityEmbeds;
+
+  /** The estimated monthly payment under the price. */
+  private readonly paymentEstimate: PaymentEstimate;
+
   /** Sets up the page object with the locators it needs. */
   constructor(page: Page) {
     super(page);
+    const deps = {
+      report: (message: string, value?: unknown) => this.reportValue(message, value),
+      waitForPageReady: () => this.waitForPageReady(),
+    };
+    this.mediaGallery = new MediaGallery(page, deps);
+    this.embeds = new CommunityEmbeds(page, deps);
+    this.paymentEstimate = new PaymentEstimate(page, deps);
     const mortgageSectionTitle = page.getByText('Mortgage Calculator', {
       exact: true,
     });
@@ -113,7 +131,6 @@ export class QMIPage extends SearchablePage {
     this.interactiveFloorPlanSection = this.getSectionByHeading(
       /Interactive Floorplan|Floor Plan/i,
     );
-    this.communitySitemapSection = this.getSectionByHeading(/Explore the community/i);
     this.homeDesignDetailsSection = this.getSectionByHeading(/Home Design Details/i);
     this.homeFeaturesSection = this.getSectionByHeading(/Home Features/i);
     // The heading varies by page (e.g. USA uses "New Home Gallery", Calgary "Mattamy Store"), so match every variant.
@@ -313,20 +330,77 @@ export class QMIPage extends SearchablePage {
     });
   }
 
-  /** Checks the community sitemap section renders its content. */
+  /** Checks the interactive community site map renders. */
   async verifyCommunitySitemap(): Promise<void> {
-    await this.step('Verify community sitemap when available', async () => {
-      if (!(await isLocatorVisible(this.communitySitemapSection))) {
-        await this.reportValue('Community sitemap section not found - skipping validation');
+    await this.step('Verify interactive community site map', async () => {
+      if (
+        await this.isFeaturePresent(
+          this.embeds.sitemapFrame,
+          'qmi.sitemapEmbed',
+          'Interactive community site map',
+          { state: 'attached' },
+        )
+      ) {
+        await this.embeds.verifySitemap();
+      }
+    });
+  }
+
+  /** Checks the Videos / 360 Tours / Photos tabs each show their kind of media. */
+  async verifyMediaTypeTabs(): Promise<void> {
+    await this.step('Verify QMI media type tabs', async () => {
+      if (
+        await this.isFeaturePresent(
+          this.mediaGallery.contentTypeTabs,
+          'qmi.mediaTabs',
+          'QMI Videos / 360 Tours / Photos tabs',
+        )
+      ) {
+        await this.mediaGallery.verifyContentTypeTabs();
+      }
+    });
+  }
+
+  /** Checks Get Pre-Qualified opens the lender's application in a new tab, without following it. */
+  async verifyPreQualifyLink(): Promise<void> {
+    await this.step('Verify Get Pre-Qualified link', async () => {
+      const link = this.page.getByRole('link', { name: /Get Pre-Qualified/i }).filter({
+        visible: true,
+      });
+
+      if (!(await this.isFeaturePresent(link, 'qmi.preQualifyLink', 'Get Pre-Qualified link'))) {
         return;
       }
 
-      await this.communitySitemapSection.scrollIntoViewIfNeeded();
-      await expect(this.communitySitemapSection).toBeVisible();
-      await expect(this.communitySitemapSection).toContainText(/Explore the community/i);
-      await expect(
-        this.communitySitemapSection.locator('button, svg, canvas').first(),
-      ).toBeVisible();
+      const preQualify = link.first();
+      const href = (await preQualify.getAttribute('href')) ?? '';
+
+      expect(href, 'Get Pre-Qualified should link to an HTTPS application').toMatch(/^https:\/\//i);
+      expect(
+        new URL(href).hostname,
+        'Get Pre-Qualified should hand off to the lender, not a Mattamy Homes page',
+      ).not.toMatch(/(^|\.)mattamyhomes\.com$|stagemh/i);
+      await expect(preQualify, 'Get Pre-Qualified should open in a new tab').toHaveAttribute(
+        'target',
+        '_blank',
+      );
+
+      await this.reportValue('Get Pre-Qualified URL', href);
+    });
+  }
+
+  /** Checks the estimated monthly payment is a sensible amount for the price. */
+  async verifyEstimatedPayment(): Promise<void> {
+    await this.step('Verify estimated monthly payment', async () => {
+      if (
+        await this.isFeaturePresent(
+          this.paymentEstimate.estimatedPayment,
+          'qmi.estimatedPayment',
+          'Estimated P&I',
+        )
+      ) {
+        await this.paymentEstimate.verify();
+      }
     });
   }
 

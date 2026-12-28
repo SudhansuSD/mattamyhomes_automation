@@ -12,16 +12,30 @@ export type FeatureKey =
   | 'community.hoursCta'
   | 'community.directionsCta'
   | 'community.scheduleAppointmentCta'
+  | 'community.appointmentScheduler'
+  | 'community.galleryTabs'
+  | 'community.mediaTabs'
+  | 'community.sitemapEmbed'
+  | 'community.energySection'
   // Market page
   | 'market.communitySection'
   | 'market.discoverOurHomesSection'
+  | 'market.cityLinks'
   // QMI page
   | 'qmi.salesOfficeSection'
   | 'qmi.salesOfficeMapLink'
   | 'qmi.relatedQmiSection'
+  | 'qmi.mediaTabs'
+  | 'qmi.sitemapEmbed'
+  | 'qmi.preQualifyLink'
+  | 'qmi.estimatedPayment'
   // Plan / condo plan
   | 'plan.mediaGallery'
+  | 'plan.estimatedPayment'
   | 'condoPlan.showMoreFloorplans'
+  // FAQ pages
+  | 'designStudio.faq'
+  | 'financing.faq'
   // Condo community
   | 'condoCommunity.availableFloorplansSection'
   | 'condoCommunity.galleryModal'
@@ -35,19 +49,45 @@ export type FeatureKey =
   | 'about.investorForm'
   // Promo page
   | 'promo.leadForm'
+  | 'promo.contactCtas'
+  | 'promo.relatedPromotions'
   // Blog
   | 'blog.footerLink';
 
 type OptionalFeatureRules = Partial<Record<LocationKey, readonly FeatureKey[]>>;
 
+/**
+ * Marketing blocks the CMS adds per page rather than per template, so the configured community,
+ * QMI, plan, market or promo may or may not carry them. Each is validated when it renders and
+ * listed as skipped in the report when it does not.
+ */
+const CMS_CONTENT_BLOCKS: readonly FeatureKey[] = [
+  'community.appointmentScheduler',
+  'community.galleryTabs',
+  'community.mediaTabs',
+  'community.sitemapEmbed',
+  'community.energySection',
+  'market.cityLinks',
+  'qmi.mediaTabs',
+  'qmi.sitemapEmbed',
+  'qmi.preQualifyLink',
+  'qmi.estimatedPayment',
+  'plan.estimatedPayment',
+  'promo.contactCtas',
+  'promo.relatedPromotions',
+  'designStudio.faq',
+  'financing.faq',
+];
+
 /** Features that genuinely do not exist for a country, in every environment. */
 const OPTIONAL_BY_LOCATION: OptionalFeatureRules = {
   // Not every promotion has a lead form; the related QMI section only renders
   // when nearby inventory exists.
-  USA: ['promo.leadForm', 'qmi.relatedQmiSection'],
+  USA: ['promo.leadForm', 'qmi.relatedQmiSection', ...CMS_CONTENT_BLOCKS],
   CAN: [
     'promo.leadForm',
     'qmi.relatedQmiSection',
+    ...CMS_CONTENT_BLOCKS,
     // Canadian community pages have no appointment scheduling at all.
     'community.scheduleAppointmentCta',
     // Condo plan pages link to search via "View all" instead of expanding.

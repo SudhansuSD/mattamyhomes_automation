@@ -67,6 +67,21 @@ test.describe(`Promo Page Tests - ${location.country}`, () => {
     });
   });
 
+  // CMS blocks, validated when the promotion renders them; links are checked, never followed off-site.
+  test.describe('Promo CTAs and Related Promotions', () => {
+    test(`@regression @promo | ${location.country} | Validate promo Tour Now, Book Now and Call Us CTAs`, async () => {
+      await test.step('Validate contact CTA targets', async () => {
+        await promoPage.validateContactCtas();
+      });
+    });
+
+    test(`@regression @promo | ${location.country} | Validate related promotion cards open another promotion`, async () => {
+      await test.step('Open the first related promotion', async () => {
+        await promoPage.validateRelatedPromotions();
+      });
+    });
+  });
+
   test.describe('Promo form submission', () => {
     test.skip(isLeadSubmissionBlocked(), getLeadSubmissionSkipReason() ?? '');
 

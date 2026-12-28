@@ -122,6 +122,98 @@ export class PromoPage extends BasePage {
     return this.promoFormPresent;
   }
 
+  /** The Tour Now / Book Now / Call Us links in the promo's contact cards. */
+  private get contactCtas(): Locator {
+    return this.page
+      .locator('main')
+      .getByRole('link', { name: /^(?:Tour Now|Book Now|Call Us)$/i });
+  }
+
+  /** Checks Tour Now and Book Now open off-site in a new tab and Call Us dials a number, without following them. */
+  async validateContactCtas(): Promise<void> {
+    await this.step('Validate promo contact CTAs', async () => {
+      if (
+        !(await this.isFeaturePresent(this.contactCtas, 'promo.contactCtas', 'Promo contact CTAs', {
+          state: 'attached',
+        }))
+      ) {
+        return;
+      }
+
+      const main = this.page.locator('main');
+      const tourNow = main.getByRole('link', { name: /^Tour Now$/i });
+      const bookNow = main.getByRole('link', { name: /^Book Now$/i });
+      const callUs = main.getByRole('link', { name: /^Call Us$/i });
+
+      // The three cards ship as one block, so once it renders each link must be there.
+      await expect(tourNow, 'Tour Now should link to an HTTPS virtual tour').toHaveAttribute(
+        'href',
+        /^https:\/\//i,
+      );
+      await expect(tourNow, 'Tour Now should open in a new tab').toHaveAttribute(
+        'target',
+        '_blank',
+      );
+      await expect(bookNow, 'Book Now should link to the Calendly booking page').toHaveAttribute(
+        'href',
+        /^https:\/\/calendly\.com\//i,
+      );
+      await expect(bookNow, 'Book Now should open in a new tab').toHaveAttribute(
+        'target',
+        '_blank',
+      );
+      await expect(callUs, 'Call Us should dial a phone number').toHaveAttribute(
+        'href',
+        /^tel:\+?[\d\s().-]{10,}$/,
+      );
+
+      for (const [label, link] of [
+        ['Tour Now', tourNow],
+        ['Book Now', bookNow],
+        ['Call Us', callUs],
+      ] as const) {
+        await this.reportValue(`${label} target`, await link.getAttribute('href'));
+      }
+    });
+  }
+
+  /** The View Promotion cards that lead to the market's other promotions. */
+  private get relatedPromotionCards(): Locator {
+    return this.page.getByRole('button', { name: /^View Promotion$/i });
+  }
+
+  /** Checks the first related promotion card opens a different promotion page. */
+  async validateRelatedPromotions(): Promise<void> {
+    await this.step('Validate related promotion cards', async () => {
+      const cards = this.relatedPromotionCards;
+
+      if (
+        !(await this.isFeaturePresent(cards, 'promo.relatedPromotions', 'Related promotion cards'))
+      ) {
+        return;
+      }
+
+      await this.reportValue('Related promotions listed', await cards.count());
+
+      const startPath = new URL(this.page.url()).pathname;
+      const firstCard = cards.first();
+
+      await firstCard.scrollIntoViewIfNeeded();
+      await firstCard.click();
+
+      await expect(this.page, 'A promotion card should open another promotion').toHaveURL(
+        (url) => /\/promos\//i.test(url.pathname) && url.pathname !== startPath,
+        { timeout: 30_000 },
+      );
+      await this.waitForPageReady();
+      await this.assertPageTitle(
+        /^(?!.*Page Not Found).*\S/i,
+        'The related promotion should load a real page',
+      );
+      await this.reportValue('Related promotion opened', this.page.url());
+    });
+  }
+
   /** Checks every field the promo form should offer is on screen. */
   async verifyPromoFormFields(): Promise<void> {
     await this.step('Verify promo form fields', async () => {

@@ -4,14 +4,45 @@
  * cross-page save -> view -> remove workflow.
  */
 
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { getLocationConfig, getLocationKey } from '../config/locations/locationConfig';
-import { FavoritesPage } from '../pages/FavoritesPage';
+import { CommunityPage } from '../pages/CommunityPage';
+import { type FavoriteKind, FavoritesPage } from '../pages/FavoritesPage';
+import { PlanDetailPage } from '../pages/PlanDetailPage';
+import { QMIPage } from '../pages/QMIPage';
+import type { SearchablePage } from '../pages/SearchablePage';
 import { SearchPage } from '../pages/SearchPage';
 import { annotate, Severity } from '../utils/reporting/allureMeta';
 
 const locationKey = getLocationKey();
 const location = getLocationConfig(locationKey);
+
+/** How each detail page is reached: its page object and the configured value to search for. */
+const DETAIL_PAGES: ReadonlyArray<{
+  kind: FavoriteKind;
+  label: string;
+  open: (page: Page) => SearchablePage;
+  value: string;
+}> = [
+  {
+    kind: 'community',
+    label: 'community',
+    open: (page) => new CommunityPage(page),
+    value: location.community,
+  },
+  {
+    kind: 'plan',
+    label: 'plan',
+    open: (page) => new PlanDetailPage(page),
+    value: location.planName,
+  },
+  {
+    kind: 'qmi',
+    label: 'quick move-in home',
+    open: (page) => new QMIPage(page),
+    value: location.qmiAddress,
+  },
+];
 
 test.describe(`Favorites Page - ${location.country}`, () => {
   let favoritesPage: FavoritesPage;
@@ -27,7 +58,7 @@ test.describe(`Favorites Page - ${location.country}`, () => {
     });
   });
 
-  test(`@smoke @regression | ${location.country} | Favorites page should load with a valid shell`, async () => {
+  test(`@regression | ${location.country} | Favorites page should load with a valid shell`, async () => {
     await test.step('Navigate to Favorites', async () => {
       await favoritesPage.navigateToFavorites(locationKey);
     });
@@ -93,5 +124,33 @@ test.describe(`Favorites Page - ${location.country}`, () => {
     await test.step('Remove the saved home', async () => {
       await favoritesPage.removeFirstSavedHome();
     });
+  });
+
+  test.describe('Saving from detail pages', () => {
+    for (const detail of DETAIL_PAGES) {
+      test(`@regression | ${location.country} | Saving a ${detail.label} from its detail page should list it on Favorites`, async ({
+        page,
+      }) => {
+        await test.step(`Open the ${detail.label} detail page`, async () => {
+          await detail.open(page).searchAndValidateByValue(detail.kind, detail.value);
+        });
+
+        const savedName =
+          await test.step(`Save the ${detail.label} with its favorite toggle`, async () =>
+            favoritesPage.saveCurrentDetailPage(detail.kind));
+
+        await test.step('Open the Favorites page', async () => {
+          await favoritesPage.navigateToFavorites(locationKey);
+        });
+
+        await test.step(`Validate the ${detail.label} is listed`, async () => {
+          await favoritesPage.validateSavedItemListed(detail.kind, savedName);
+        });
+
+        await test.step(`Remove the ${detail.label} from Favorites`, async () => {
+          await favoritesPage.removeSavedItem(savedName);
+        });
+      });
+    }
   });
 });

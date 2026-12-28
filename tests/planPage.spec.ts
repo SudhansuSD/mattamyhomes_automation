@@ -89,6 +89,12 @@ test.describe(`Plan Detail Page Tests - ${location.country}`, () => {
         await planPage.verifyPlanMediaGallery();
       });
     });
+
+    test(`@regression | ${location.country} | Validate plan estimated monthly payment`, async () => {
+      await test.step('Validate estimated P&I against the price', async () => {
+        await planPage.verifyEstimatedPayment();
+      });
+    });
   });
 
   // Form Validation

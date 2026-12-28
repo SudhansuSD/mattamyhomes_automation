@@ -107,6 +107,31 @@ test.describe(`Search Page Tests - ${location.country}`, () => {
         await searchPage.validateFilterBrowserHistoryNavigation(400000, 500000);
       });
     });
+
+    test(`@regression | ${location.country} | Verify filter by home type`, async () => {
+      await test.step('Open Plans so cards show their home type', async () => {
+        await searchPage.openTab('Plans');
+      });
+      await test.step('Filter by home type and validate results', async () => {
+        await searchPage.validateTypeFilter();
+      });
+    });
+
+    test(`@regression | ${location.country} | Verify More Filters city filter`, async () => {
+      await test.step('Filter by city and validate results', async () => {
+        await searchPage.validateMoreFiltersCity();
+      });
+    });
+  });
+
+  // Map Tests
+
+  test.describe('Map', () => {
+    test(`@regression | ${location.country} | Verify results map pins and Hide/Show Map toggle`, async () => {
+      await test.step('Validate map pins and toggle', async () => {
+        await searchPage.validateMapToggle();
+      });
+    });
   });
 
   // Sorting Validation Tests

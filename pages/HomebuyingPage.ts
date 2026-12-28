@@ -2,6 +2,7 @@ import { expect, Locator, Page } from '@playwright/test';
 import { getEnvConfig } from '../config/environments/envConfig';
 import { getLocationConfig, getLocationKey, LocationKey } from '../config/locations/locationConfig';
 import { getResourceMenuLink } from '../config/navigation/countryNavigation';
+import { FaqAccordion } from '../support/FaqAccordion';
 import { clickSubmit } from '../utils/leadform/leadFormHelper';
 import { escapeRegex, getFooter } from '../utils/web/pageObjectUtils';
 import { BasePage } from './BasePage';
@@ -54,13 +55,32 @@ export class HomebuyingPage extends BasePage {
   readonly main: Locator;
   readonly footer: Locator;
 
+  /** The View FAQs link and the FAQ page behind it. */
+  private readonly faq: FaqAccordion;
+
   /** Sets up the page object with the locators it needs. */
   constructor(page: Page) {
     super(page);
+    this.faq = new FaqAccordion(page, {
+      report: (message, value) => this.reportValue(message, value),
+      waitForPageReady: () => this.waitForPageReady(),
+    });
 
     this.header = page.locator('header').first();
     this.main = page.locator('main').first();
     this.footer = getFooter(page);
+  }
+
+  /** Follows View FAQs from Financing to its FAQ page and checks its heading and accordion. */
+  async validateFinancingFaqs(): Promise<void> {
+    await this.step('Validate Financing FAQs', async () => {
+      if (await this.isFeaturePresent(this.faq.viewFaqsLink, 'financing.faq', 'Financing FAQs')) {
+        await this.faq.verifyFaqPage({
+          path: `${HOMEBUYING_PAGES.financing.path}/faqs`,
+          heading: /Financing/i,
+        });
+      }
+    });
   }
 
   /** Opens the given Homebuying page through the country's header menu on the home page. */

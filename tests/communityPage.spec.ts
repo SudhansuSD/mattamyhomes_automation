@@ -86,6 +86,40 @@ test.describe(`Community Detail - ${location.community}`, () => {
     });
   });
 
+  // INTERACTIVE FEATURES - CMS blocks, validated when the community renders them
+
+  test.describe('Interactive Features', () => {
+    test(`@regression | ${location.country} | Validate appointment scheduler opens the booking calendar`, async () => {
+      await test.step('Open and close each appointment mode booking calendar', async () => {
+        await communityPage.verifyAppointmentScheduler();
+      });
+    });
+
+    test(`@regression | ${location.country} | Validate community gallery tabs and carousel`, async () => {
+      await test.step('Select each gallery tab and step the carousel', async () => {
+        await communityPage.verifyGalleryTabs();
+      });
+    });
+
+    test(`@regression | ${location.country} | Validate Videos, 360 Tours and Photos tabs`, async () => {
+      await test.step('Select each media type tab and check its media', async () => {
+        await communityPage.verifyMediaTypeTabs();
+      });
+    });
+
+    test(`@regression | ${location.country} | Validate interactive community site map`, async () => {
+      await test.step('Validate interactive community site map', async () => {
+        await communityPage.verifySitemapEmbed();
+      });
+    });
+
+    test(`@regression | ${location.country} | Validate energy-efficiency explorer`, async () => {
+      await test.step('Validate energy-efficiency explorer', async () => {
+        await communityPage.verifyEnergySection();
+      });
+    });
+  });
+
   // FORM VALIDATION
 
   test.describe('Lead Form', () => {

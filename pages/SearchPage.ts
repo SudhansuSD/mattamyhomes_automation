@@ -943,6 +943,195 @@ export class SearchPage extends SearchablePage {
     return { value: chosen.value, orMore: /\d\s*\+/.test(label), label };
   }
 
+  /** Picks the first home type other than All and checks the URL, label and results follow it. */
+  async validateTypeFilter(): Promise<void> {
+    await this.step('Filter by home type', async () => {
+      await this.openFilter('Type Filter');
+
+      const trigger = this.filterButton('Type Filter').first();
+      const listId = await trigger.getAttribute('aria-controls');
+      const options = this.page.locator(`[id="${listId}"]`).getByRole('checkbox');
+      const typeOption = options.filter({ hasNotText: /^\s*All\s*$/i }).first();
+
+      await expect(typeOption, 'Type filter should offer at least one home type').toBeVisible({
+        timeout: 15_000,
+      });
+
+      const typeName = (await typeOption.innerText()).trim();
+
+      await typeOption.click();
+      await expect(typeOption, `${typeName} should be ticked`).toHaveAttribute(
+        'aria-checked',
+        'true',
+      );
+      await this.page.keyboard.press('Escape').catch(() => undefined);
+      await this.waitForResultsToLoad();
+
+      await expect(this.page, `Search URL should carry homeType=${typeName}`).toHaveURL(
+        (url) => url.searchParams.get('homeType') === typeName,
+      );
+      await expect(trigger, `Type filter label should name ${typeName}`).toHaveAttribute(
+        'aria-label',
+        new RegExp(`${escapeRegex(typeName)} selected`, 'i'),
+      );
+
+      const cards = await this.resultCards();
+      const count = await cards.count();
+      expect(count, `${typeName} should still return results`).toBeGreaterThan(0);
+
+      // Plan and QMI cards print their home type; community cards do not, so check only where shown.
+      const cardTexts = await cards.allInnerTexts();
+      const typedCards = cardTexts.filter((text) =>
+        /Single Family|Townhome|Condo|Villa|Duplex|Detached/i.test(text),
+      );
+      const mismatches = typedCards.filter(
+        (text) => !new RegExp(escapeRegex(typeName), 'i').test(text),
+      );
+
+      expect(mismatches, `Every typed card should be a ${typeName}`).toEqual([]);
+      await this.reportValue(`${typeName} results`, `${count} card(s), ${typedCards.length} typed`);
+    });
+  }
+
+  /** The results tab the search URL has selected; Communities when it names none. */
+  private activeResultsTab(): ResultsTab {
+    const productType = new URL(this.page.url()).searchParams.get('productType');
+    const tabs: ResultsTab[] = ['Communities', 'Plans', 'Quick Move-Ins'];
+
+    return tabs.find((tab) => this.getProductTypeForTab(tab) === productType) ?? 'Communities';
+  }
+
+  /** Ticks the first available city in More Filters and checks the results narrow to that city. */
+  async validateMoreFiltersCity(): Promise<void> {
+    await this.step('Filter by city from More Filters', async () => {
+      await this.openFilter('More Filters');
+
+      const dialog = this.page
+        .getByRole('dialog')
+        .filter({ hasText: /More filters/i })
+        .last();
+      const city = dialog
+        .getByRole('checkbox', { name: / City$/ })
+        .and(this.page.locator(':not([disabled])'))
+        .first();
+
+      await expect(dialog, 'More Filters should open its dialog').toBeVisible({ timeout: 15_000 });
+      await expect(city, 'More Filters should offer at least one city').toBeVisible();
+
+      const cityName = (await city.innerText()).trim();
+      const cityLabel = (await city.getAttribute('aria-label')) ?? `${cityName} City`;
+      // Pinned by label: a ticked city moves and is marked aria-hidden, so `city` would drift to the next one.
+      const pickedCity = dialog.locator(`[role="checkbox"][aria-label="${cityLabel}"]`);
+      const showResults = dialog.getByRole('button', { name: /^Show \d+ results?$/i });
+      const readPreview = async (): Promise<number> =>
+        Number(((await showResults.innerText()).match(/\d+/) ?? ['NaN'])[0]);
+      const cityOptions = await dialog.getByRole('checkbox', { name: / City$/ }).count();
+
+      await expect(showResults, 'More Filters should preview the result count').toBeVisible();
+      const marketPreview = await readPreview();
+
+      await city.click();
+      await expect(pickedCity, `${cityName} should be ticked`).toHaveAttribute(
+        'aria-checked',
+        'true',
+      );
+
+      // The preview keeps the whole market's count for about a second after a city is ticked;
+      // with more than one city, ticking one has to narrow it.
+      if (cityOptions > 1) {
+        await expect
+          .poll(readPreview, {
+            message: `Show N results should update from the market's ${marketPreview} once ${cityName} is ticked`,
+            timeout: 10_000,
+          })
+          .not.toBe(marketPreview);
+      }
+
+      const expected = await readPreview();
+      const activeTab = this.activeResultsTab();
+
+      await showResults.click();
+      await expect(dialog, 'More Filters dialog should close on Show results').toBeHidden();
+      await expect(this.page, `Search URL should carry city=${cityName}`).toHaveURL(
+        (url) => url.searchParams.get('city') === cityName,
+      );
+
+      // "Show N results" counts the active tab; the tab reads 0 while results load, so poll it.
+      await expect
+        .poll(() => this.getDisplayedResultCount(activeTab), {
+          message: `${activeTab} should report the ${expected} available that More Filters previewed`,
+          timeout: 30_000,
+        })
+        .toBe(expected);
+      await this.waitForResultsToLoad();
+      await expect(
+        this.filterButton('More Filters').first(),
+        'More Filters should count one active filter',
+      ).toHaveAttribute('aria-label', /More Filters 1/i);
+
+      const cards = await this.resultCards();
+      await expect(
+        cards,
+        `${activeTab} should list the ${expected} it reports available`,
+      ).toHaveCount(expected, { timeout: 15_000 });
+
+      const outsideCity = (await cards.allInnerTexts()).filter(
+        (text) => !new RegExp(escapeRegex(cityName), 'i').test(text),
+      );
+      expect(outsideCity, `Every result should be in ${cityName}`).toEqual([]);
+      await this.reportValue(`${cityName} results`, expected);
+    });
+  }
+
+  /** Checks the results map shows pins and can be hidden and shown again. */
+  async validateMapToggle(): Promise<void> {
+    await this.step('Validate results map and its toggle', async () => {
+      await this.waitForResultsToLoad();
+
+      const map = this.page
+        .getByRole('region', { name: /^Map$/i })
+        .or(this.page.locator('.gm-style'));
+      const pins = this.page.getByRole('button', { name: /\.\s*View details$/i });
+
+      // Phones swap between list and map with their own toggle instead of Hide/Show Map.
+      if (await this.isMobileHeaderViewport()) {
+        await this.mobileResultsToggle('Map').click();
+        await expect(map.first(), 'Map view should open on phones').toBeVisible({
+          timeout: 20_000,
+        });
+        await expect(pins.first(), 'Map should show community pins').toBeVisible({
+          timeout: 20_000,
+        });
+        await this.mobileResultsToggle('List').click();
+        await expect(map.first(), 'List view should replace the map on phones').toBeHidden();
+        return;
+      }
+
+      const hideMap = this.page.getByRole('button', { name: /^Hide Map$/i });
+      const showMap = this.page.getByRole('button', { name: /^Show Map$/i });
+
+      await expect(map.first(), 'Results map should be visible by default').toBeVisible({
+        timeout: 20_000,
+      });
+      await expect(pins.first(), 'Map should show community pins').toBeVisible({ timeout: 20_000 });
+      await this.reportValue('Map pins', await pins.count());
+
+      await hideMap.click();
+      await expect(map.first(), 'Hide Map should hide the map').toBeHidden({ timeout: 10_000 });
+      await expect(this.page, 'Hide Map should record hideMap=true').toHaveURL(
+        (url) => url.searchParams.get('hideMap') === 'true',
+      );
+
+      await showMap.click();
+      await expect(map.first(), 'Show Map should bring the map back').toBeVisible({
+        timeout: 20_000,
+      });
+      await expect(this.page, 'Show Map should record hideMap=false').toHaveURL(
+        (url) => url.searchParams.get('hideMap') === 'false',
+      );
+    });
+  }
+
   /** Clicks Reset and waits for the default results to come back. */
   async resetFilters(): Promise<void> {
     await this.step('Reset all filters', async () => {

@@ -7,6 +7,16 @@ import { Header } from './Header';
 
 /* Favorites ("Homes I Love") page object, plus saving a home via the heart toggle on cards. */
 
+/** What a detail page can save: a community, a plan, or a quick move-in home. */
+export type FavoriteKind = 'community' | 'plan' | 'qmi';
+
+/** The Favorites results tab each kind of saved item is listed under. */
+const FAVORITES_TAB: Record<FavoriteKind, string> = {
+  community: 'Communities',
+  plan: 'Plans',
+  qmi: 'Quick Move-Ins',
+};
+
 export class FavoritesPage extends BasePage {
   static readonly PATH = '/favorites';
 
@@ -186,6 +196,109 @@ export class FavoritesPage extends BasePage {
           timeout: 12000,
         })
         .toBeLessThan(before);
+    });
+  }
+
+  /** The detail page's own heart: the community hero button, or the plan/QMI title-bar toggle. */
+  private detailFavoriteToggle(): Locator {
+    // Card hearts are <button>s outside the hero, so neither selector reaches them. Desktop and
+    // phone title bars both render, so only the on-screen copy counts.
+    return this.page
+      .locator(
+        '#HeaderPlanPage [aria-pressed][aria-label*="favorite" i], div[role="button"][aria-pressed][aria-label*="favorite" i]',
+      )
+      .filter({ visible: true });
+  }
+
+  /** Scrolls until the detail page's heart is on screen; plan and QMI title bars slide in on scroll. */
+  private async revealDetailFavoriteToggle(): Promise<Locator> {
+    const toggle = this.detailFavoriteToggle();
+
+    await expect
+      .poll(
+        async () => {
+          if (await toggle.count()) {
+            return true;
+          }
+          await this.page.mouse.wheel(0, 600);
+          return false;
+        },
+        {
+          message: 'The detail page should show its own favorite toggle',
+          timeout: 20_000,
+          intervals: [500],
+        },
+      )
+      .toBe(true);
+
+    return toggle.first();
+  }
+
+  /**
+   * Saves the open community, plan or QMI page with its own heart and returns the saved name.
+   * Favorites are stored for the browser session, so the save is proven by the item appearing on
+   * the Favorites page in the same session; the heart's aria-pressed is reported, not asserted,
+   * because the community heart saves without flipping it.
+   */
+  async saveCurrentDetailPage(kind: FavoriteKind): Promise<string> {
+    return this.step(`Save this ${kind} with its favorite toggle`, async () => {
+      const name = (await this.page.getByRole('heading', { level: 1 }).first().innerText()).trim();
+      const toggle = await this.revealDetailFavoriteToggle();
+
+      await expect(toggle, `${name} should start unsaved`).toHaveAttribute('aria-pressed', 'false');
+      await toggle.click();
+
+      await this.reportValue(`Saved ${kind} to favorites`, name);
+      await this.reportValue(
+        `${kind} heart aria-pressed after saving`,
+        await toggle.getAttribute('aria-pressed'),
+      );
+      return name;
+    });
+  }
+
+  /** The Favorites results tab for one kind of item, named "<tab> <count>". */
+  private favoritesTab(kind: FavoriteKind): Locator {
+    return this.page
+      .getByRole('button', { name: new RegExp(`^${FAVORITES_TAB[kind]}\\s+\\d+`, 'i') })
+      .filter({ visible: true })
+      .first();
+  }
+
+  /** The Remove control on a saved item's card. */
+  private removeFavoriteControl(name: string): Locator {
+    return this.page.getByRole('button', { name: `Remove ${name} from favorites`, exact: true });
+  }
+
+  /** Checks a saved item is counted on its Favorites tab and listed with a Remove control. */
+  async validateSavedItemListed(kind: FavoriteKind, name: string): Promise<void> {
+    await this.step(`Validate ${name} is listed under ${FAVORITES_TAB[kind]}`, async () => {
+      const tab = this.favoritesTab(kind);
+
+      await expect(
+        tab,
+        `${FAVORITES_TAB[kind]} tab should count the saved ${kind}`,
+      ).toHaveAccessibleName(new RegExp(`^${FAVORITES_TAB[kind]}\\s+[1-9]`, 'i'), {
+        timeout: 20_000,
+      });
+      await tab.click();
+      await expect(
+        this.removeFavoriteControl(name),
+        `${name} should be listed on Favorites with a Remove control`,
+      ).toBeVisible({ timeout: 15_000 });
+    });
+  }
+
+  /** Removes a saved item from the Favorites page and checks it is no longer listed. */
+  async removeSavedItem(name: string): Promise<void> {
+    await this.step(`Remove ${name} from favorites`, async () => {
+      const remove = this.removeFavoriteControl(name);
+
+      await remove.scrollIntoViewIfNeeded();
+      await remove.click();
+      await expect(remove, `${name} should leave Favorites once removed`).toBeHidden({
+        timeout: 12_000,
+      });
     });
   }
 

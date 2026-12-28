@@ -720,6 +720,11 @@ export class BasePage {
     await this.overlays.neutralizeChatWidget();
   }
 
+  /** Lets the chat widget stay on screen, for a test that talks to the chatbot itself. */
+  protected async allowChatWidget(): Promise<void> {
+    await this.overlays.allowChatWidget();
+  }
+
   /** Ensures the configured header country is selected when the selector is visible. */
   protected async ensureConfiguredCountrySelected(overrideLocation?: LocationKey): Promise<void> {
     const location = getLocationConfig(overrideLocation ?? this.locationOverride);

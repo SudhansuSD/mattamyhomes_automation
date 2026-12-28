@@ -10,7 +10,9 @@ import {
   toTitleCase,
 } from '../utils/web/pageObjectUtils';
 import { SearchablePage } from './SearchablePage';
+import { CommunityEmbeds } from '../support/CommunityEmbeds';
 import { HomeTypeTabs } from '../support/HomeTypeTabs';
+import { MediaGallery } from '../support/MediaGallery';
 import {
   checkConsentIfPresent,
   clickSubmit,
@@ -43,15 +45,24 @@ export class CommunityPage extends SearchablePage {
   /** The Quick Move-In Homes / Floorplans tabs in the Available Homes section. */
   private readonly homeTypeTabs: HomeTypeTabs;
 
+  /** The media-type and gallery carousels. */
+  private readonly mediaGallery: MediaGallery;
+
+  /** The site map and energy-efficiency frames. */
+  private readonly embeds: CommunityEmbeds;
+
   // Constructor
 
   /** Sets up the page object with the locators it needs. */
   constructor(page: Page) {
     super(page);
-    this.homeTypeTabs = new HomeTypeTabs(page, {
-      report: (message, value) => this.reportValue(message, value),
+    const deps = {
+      report: (message: string, value?: unknown) => this.reportValue(message, value),
       waitForPageReady: () => this.waitForPageReady(),
-    });
+    };
+    this.homeTypeTabs = new HomeTypeTabs(page, deps);
+    this.mediaGallery = new MediaGallery(page, deps);
+    this.embeds = new CommunityEmbeds(page, deps);
   }
 
   // LOCATORS
@@ -434,6 +445,137 @@ export class CommunityPage extends SearchablePage {
 
     await this.page.goBack();
     await this.waitForPageReady();
+  }
+
+  // INTERACTIVE FEATURES
+
+  /** The In-Person / Virtual buttons under the "Schedule an appointment" heading. */
+  private get appointmentModeButtons(): Locator {
+    return this.page
+      .getByRole('heading', { name: /^Schedule an appointment$/i })
+      .locator('xpath=ancestor::*[.//button[@aria-haspopup="dialog"]][1]')
+      .getByRole('button', { name: /^(?:In-Person|Virtual)$/i });
+  }
+
+  /** The Calendly booking dialog the appointment buttons open. */
+  private get bookingCalendarDialog(): Locator {
+    return this.page.getByRole('dialog', { name: /Calendly scheduling page/i });
+  }
+
+  /** Opens each appointment mode's booking calendar and closes it again, without booking. */
+  async verifyAppointmentScheduler(): Promise<void> {
+    await this.step('Verify appointment scheduler opens the booking calendar', async () => {
+      const modes = this.appointmentModeButtons;
+
+      if (
+        !(await this.isFeaturePresent(
+          modes,
+          'community.appointmentScheduler',
+          'Appointment scheduler (In-Person / Virtual)',
+        ))
+      ) {
+        return;
+      }
+
+      const count = await modes.count();
+
+      for (let index = 0; index < count; index++) {
+        const mode = modes.nth(index);
+        const label = (await mode.innerText()).trim();
+        const dialog = this.bookingCalendarDialog;
+        const calendar = dialog.locator('iframe');
+
+        // A lingering cookie banner trips the consent handler, whose Escape fights the popup's Close.
+        await this.acceptCookiesIfPresent();
+        await this.scrollIntoCenter(mode);
+        await mode.click();
+
+        await expect(dialog, `${label} should open the booking calendar`).toBeVisible({
+          timeout: 15_000,
+        });
+        await expect(calendar, `${label} calendar should come from Calendly`).toHaveAttribute(
+          'src',
+          /^https:\/\/calendly\.com\//i,
+        );
+        // By heading role: Calendly also renders the phrase in a hidden alternate layout.
+        await expect(
+          calendar
+            .contentFrame()
+            .getByRole('heading', { name: /^Select a Date/i })
+            .filter({ visible: true }),
+          `${label} calendar should offer dates to pick`,
+        ).toBeVisible({ timeout: 30_000 });
+        await this.reportValue(`${label} booking calendar`, await calendar.getAttribute('src'));
+
+        // Opened and closed only: choosing a slot would book a real appointment.
+        await dialog.getByRole('button', { name: 'Close' }).click();
+        await expect(dialog, `${label} booking calendar should close`).toBeHidden({
+          timeout: 10_000,
+        });
+      }
+    });
+  }
+
+  /** Checks each Community Gallery / plan tab shows photos and the carousel steps forward. */
+  async verifyGalleryTabs(): Promise<void> {
+    await this.step('Verify community gallery tabs', async () => {
+      if (
+        await this.isFeaturePresent(
+          this.mediaGallery.galleryTabs,
+          'community.galleryTabs',
+          'Community gallery tabs',
+        )
+      ) {
+        await this.mediaGallery.verifyGalleryTabs();
+      }
+    });
+  }
+
+  /** Checks the Videos / 360 Tours / Photos tabs each show their kind of media. */
+  async verifyMediaTypeTabs(): Promise<void> {
+    await this.step('Verify community media type tabs', async () => {
+      if (
+        await this.isFeaturePresent(
+          this.mediaGallery.contentTypeTabs,
+          'community.mediaTabs',
+          'Community Videos / 360 Tours / Photos tabs',
+        )
+      ) {
+        await this.mediaGallery.verifyContentTypeTabs();
+      }
+    });
+  }
+
+  /** Checks the interactive community site map renders. */
+  async verifySitemapEmbed(): Promise<void> {
+    await this.step('Verify interactive community site map', async () => {
+      if (
+        await this.isFeaturePresent(
+          this.embeds.sitemapFrame,
+          'community.sitemapEmbed',
+          'Interactive community site map',
+          { state: 'attached' },
+        )
+      ) {
+        await this.embeds.verifySitemap();
+      }
+    });
+  }
+
+  /** Checks the energy-efficiency explorer renders. */
+  async verifyEnergySection(): Promise<void> {
+    await this.step('Verify energy-efficiency explorer', async () => {
+      if (
+        await this.isFeaturePresent(
+          this.embeds.energyFrame,
+          'community.energySection',
+          'Energy-efficiency explorer',
+          { state: 'attached' },
+        )
+      ) {
+        await this.embeds.verifyEnergyExplorer();
+      }
+    });
   }
 
   /** Checks the Hours, Directions and Schedule an Appointment CTAs, where the community has them. */

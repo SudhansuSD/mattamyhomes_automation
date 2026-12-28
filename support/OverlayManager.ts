@@ -11,6 +11,7 @@ export class OverlayManager {
   private readonly page: Page;
   private readonly deps: OverlayManagerDeps;
   private handlersRegistered = false;
+  private chatWidgetAllowed = false;
 
   /** Sets up the overlay manager for one page. */
   constructor(page: Page, deps: OverlayManagerDeps) {
@@ -68,15 +69,34 @@ export class OverlayManager {
       { noWaitAfter: true },
     );
 
+    if (this.chatWidgetAllowed) {
+      return;
+    }
+
     // The chat widget grows a few seconds after mounting and can cover clicks, so hide it (never
     // detach it - the chatbot check needs it). first() avoids strict-mode errors when it mounts twice.
     await this.page.addLocatorHandler(
-      this.page.locator('#iAtlasChat:visible').first(),
+      this.chatWidgetHandlerLocator(),
       async () => {
         await this.neutralizeChatWidget();
       },
       { noWaitAfter: true },
     );
+  }
+
+  /** The visible chat iframe, the locator the chat-hiding handler is registered on. */
+  private chatWidgetHandlerLocator(): Locator {
+    return this.page.locator('#iAtlasChat:visible').first();
+  }
+
+  /**
+   * Stops hiding the chat widget, for a test that talks to the chatbot itself. A widget that was
+   * already hidden comes back stacked under the page masthead, so reload the page afterwards.
+   */
+  async allowChatWidget(): Promise<void> {
+    this.chatWidgetAllowed = true;
+    // Removal matches by selector, so this also clears handlers other page objects registered on the page.
+    await this.page.removeLocatorHandler(this.chatWidgetHandlerLocator());
   }
 
   /** Accepts the cookie banner when it is visible. */

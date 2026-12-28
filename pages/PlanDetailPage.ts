@@ -1,5 +1,6 @@
 import { Locator, Page, expect } from '@playwright/test';
 import { SearchablePage } from './SearchablePage';
+import { PaymentEstimate } from '../support/PaymentEstimate';
 import { escapeRegex, isLocatorVisible } from '../utils/web/pageObjectUtils';
 import {
   clickSubmit,
@@ -92,9 +93,15 @@ export class PlanDetailPage extends SearchablePage {
   /** The confirmation modal shown after a successful submission. */
   readonly successDialogModal: Locator;
 
+  /** The estimated monthly payment under the price. */
+  private readonly paymentEstimate: PaymentEstimate;
+
   /** Sets up the page object with the locators it needs. */
   constructor(page: Page) {
     super(page);
+    this.paymentEstimate = new PaymentEstimate(page, {
+      report: (message, value) => this.reportValue(message, value),
+    });
     this.heading = page.getByRole('heading', { level: 1 });
     this.breadcrumb = page.locator('#breadcrumb');
     this.priceSection = page.getByText('Starting from', { exact: true });
@@ -457,6 +464,21 @@ export class PlanDetailPage extends SearchablePage {
       ).toBeVisible({ timeout: 10000 });
 
       await this.reportValue('Plan gallery renders a media carousel (no named media tabs)');
+    });
+  }
+
+  /** Checks the estimated monthly payment is a sensible amount for the price. */
+  async verifyEstimatedPayment(): Promise<void> {
+    await this.step('Verify estimated monthly payment', async () => {
+      if (
+        await this.isFeaturePresent(
+          this.paymentEstimate.estimatedPayment,
+          'plan.estimatedPayment',
+          'Estimated P&I',
+        )
+      ) {
+        await this.paymentEstimate.verify();
+      }
     });
   }
 

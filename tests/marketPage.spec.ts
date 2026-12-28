@@ -109,6 +109,18 @@ test.describe(`Market page tests - ${location.country}`, () => {
       });
     });
 
+    test(`@regression | ${location.country} | Validate Discover Our Homes counts match search results`, async () => {
+      await test.step('Open each View N link and compare the search tab count', async () => {
+        await marketPage.validateDiscoverOurHomesCounts();
+      });
+    });
+
+    test(`@regression | ${location.country} | Validate market city links filter search by city`, async () => {
+      await test.step('Validate city link targets and the first city results', async () => {
+        await marketPage.validateCityLinks();
+      });
+    });
+
     test.describe('Lead Form Validation', () => {
       test.skip(
         location.country === 'CAN',

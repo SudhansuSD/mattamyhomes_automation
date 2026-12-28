@@ -1,10 +1,15 @@
 /**
  * ENV=STAGE LOCATION=USA npx playwright test tests/headerNavigation.spec.ts --project=Chrome
- * Header navigation validation: link visibility, Find Your Home, chatbot widget
- * and the country-specific mega-menu flyout (Homebuying on USA, Resources on CAN).
+ * Header navigation validation: link visibility, Find Your Home, the chatbot widget and
+ * conversation, switching country from a deep page, and the country-specific mega-menu
+ * flyout (Homebuying on USA, Resources on CAN).
  */
 
 import { test } from '@playwright/test';
+import {
+  getLeadSubmissionSkipReason,
+  isLeadSubmissionBlocked,
+} from '../config/environments/leadSubmissionPolicy';
 import { getLocationConfig, getLocationKey } from '../config/locations/locationConfig';
 import { RESOURCE_MENU_BY_COUNTRY } from '../config/navigation/countryNavigation';
 import { Header } from '../pages/Header';
@@ -57,6 +62,40 @@ test.describe(`Header Navigation - ${location.country}`, () => {
 
     await test.step('Verify chatbot widget is present', async () => {
       await header.verifyChatbotLoaded();
+    });
+  });
+
+  test.describe('Chatbot Conversation', () => {
+    test(`@regression | ${location.country} | Chatbot should open with a greeting and starter replies`, async ({
+      page,
+    }) => {
+      const header = new Header(page);
+
+      await header.verifyChatbotGreeting(locationKey);
+    });
+
+    test.describe('Quick replies', () => {
+      // A quick reply starts a real conversation with the chatbot vendor, so it never runs on PROD.
+      test.skip(isLeadSubmissionBlocked(), getLeadSubmissionSkipReason() ?? '');
+
+      test(`@regression | ${location.country} | Chatbot "Look for a Home" should offer the configured regions`, async ({
+        page,
+      }) => {
+        const header = new Header(page);
+
+        await header.verifyChatbotGreeting(locationKey);
+        await header.verifyChatbotQuickReply(locationKey);
+      });
+    });
+  });
+
+  test.describe('Country Switch', () => {
+    test(`@regression | ${location.country} | Switching country from a deep page should keep the page`, async ({
+      page,
+    }) => {
+      const header = new Header(page);
+
+      await header.verifyCountrySwitchFromPath(locationKey, location.aboutUsLinks[0].url);
     });
   });
 

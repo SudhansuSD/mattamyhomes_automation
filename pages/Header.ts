@@ -1,4 +1,6 @@
-import { Page, Locator, expect } from '@playwright/test';
+import { Page, Locator, expect, type FrameLocator } from '@playwright/test';
+import { getEnvConfig } from '../config/environments/envConfig';
+import { getLocationConfig, type LocationKey } from '../config/locations/locationConfig';
 import {
   escapeRegex,
   MOBILE_NAV_CLOSE_SELECTOR,
@@ -726,4 +728,161 @@ export class Header extends BasePage {
       await this.reportValue('Chatbot widget detected');
     });
   }
+
+  // Country Switch
+
+  /** The header country dropdown trigger, whose aria-label names the selected country. */
+  private get countrySelector(): Locator {
+    return this.page
+      .locator('button[aria-label^="Select your country."]')
+      .filter({ visible: true });
+  }
+
+  /** Switches country from a deep page and checks the same page opens under the other country. */
+  async verifyCountrySwitchFromPath(fromLocation: LocationKey, path: string): Promise<void> {
+    const from = getLocationConfig(fromLocation);
+    const toLocation: LocationKey = fromLocation === 'USA' ? 'CAN' : 'USA';
+    const to = getLocationConfig(toLocation);
+    const toLabel = toLocation === 'USA' ? 'USA' : 'CANADA';
+    const expectedPath = `${to.homeURL}${path}`;
+
+    await this.step(`Switch country from ${from.homeURL}${path} to ${toLabel}`, async () => {
+      await this.gotoAndVerifyResponse(`${getEnvConfig().baseURL}${from.homeURL}${path}`);
+      await this.waitForPageReady();
+      await this.acceptCookiesIfPresent();
+      await this.dismissPromoPopupIfPresent({ appearTimeout: 2000 });
+      await this.revealNavigationForViewport();
+
+      await expect(this.countrySelector, 'Header country selector should be visible').toBeVisible({
+        timeout: 15000,
+      });
+      await this.countrySelector.click();
+
+      // Options are named by aria-label ("Country selector. CANADA"), not their visible text.
+      const option = this.page
+        .getByRole('button', { name: new RegExp(`^Country selector\\.\\s*${toLabel}$`, 'i') })
+        .filter({ visible: true });
+      await expect(option, `${toLabel} option should open in the country selector`).toBeVisible({
+        timeout: 5000,
+      });
+      await option.click();
+
+      await expect(
+        this.page,
+        `Switching to ${toLabel} should keep the page and change the country prefix to ${expectedPath}`,
+      ).toHaveURL((url) => url.pathname.replace(/\/$/, '') === expectedPath, { timeout: 30000 });
+      await this.waitForPageReady();
+      await this.revealNavigationForViewport();
+      await expect(
+        this.countrySelector,
+        `Header country selector should read "${toLabel} country is selected"`,
+      ).toHaveAttribute('aria-label', new RegExp(`${toLabel} country is selected`, 'i'), {
+        timeout: 10000,
+      });
+      await expect(
+        this.page.locator('main h1, h1').filter({ visible: true }).first(),
+        `${expectedPath} should render its page heading after the switch`,
+      ).toBeVisible({ timeout: 15000 });
+      await this.reportValue('Country switch landed on', this.page.url());
+    });
+  }
+
+  // Chatbot Conversation
+
+  /** The AtlasRTX chat widget's iframe. */
+  private get chatFrame(): FrameLocator {
+    return this.page
+      .locator('iframe#iAtlasChat[title="AtlasRTX Digital Assistant"]')
+      .contentFrame();
+  }
+
+  /** Opens the chatbot from its launcher and checks the greeting, starter replies and message box. */
+  async verifyChatbotGreeting(location: LocationKey): Promise<void> {
+    const starterReplies = CHATBOT_STARTER_REPLIES[location];
+
+    await this.step('Open the chatbot and verify its greeting', async () => {
+      // The suite hides the widget so it cannot cover clicks; this test talks to it, so stop hiding
+      // it and reload so it mounts unhidden (an un-hidden widget stacks under the masthead).
+      await this.allowChatWidget();
+      await this.gotoAndVerifyResponse(this.page.url());
+      expect(
+        await this.waitForAppPainted(),
+        'Page has not painted after reload - the site keeps <body> hidden until window.onload fires',
+      ).toBe(true);
+      await this.waitForPageReady();
+      await this.acceptCookiesIfPresent();
+      await this.dismissPromoPopupIfPresent({ appearTimeout: 2000 });
+
+      const launcher = this.chatFrame.getByRole('img', {
+        name: /AtlasRTX Digital Assistant icon/i,
+      });
+      await expect(launcher, 'Chatbot launcher icon should be visible').toBeVisible({
+        timeout: 30000,
+      });
+      await launcher.click();
+
+      await expect(
+        this.chatFrame.getByText(/digital assistant/i),
+        'Chatbot should greet the visitor as the digital assistant',
+      ).toBeVisible({ timeout: 20000 });
+
+      for (const reply of starterReplies) {
+        await expect(
+          this.chatFrame.getByRole('button', { name: reply, exact: true }),
+          `Chatbot should offer the "${reply}" starter reply`,
+        ).toBeVisible({ timeout: 10000 });
+      }
+
+      await expect(
+        this.chatFrame.getByRole('textbox'),
+        'Chatbot should offer a message box',
+      ).toBeVisible();
+      await this.reportValue('Chatbot starter replies', starterReplies.join(', '));
+    });
+  }
+
+  /** Picks "Look for a Home" and checks the bot asks where to live, offering the configured regions. */
+  async verifyChatbotQuickReply(location: LocationKey): Promise<void> {
+    const regions = chatbotRegionsFor(location);
+
+    await this.step('Pick "Look for a Home" and verify the region question', async () => {
+      await this.chatFrame.getByRole('button', { name: 'Look for a Home', exact: true }).click();
+
+      await expect(
+        this.chatFrame.getByText(/Where are you interested in living/i),
+        'Chatbot should ask where the visitor wants to live',
+      ).toBeVisible({ timeout: 20000 });
+
+      for (const region of regions) {
+        await expect(
+          this.chatFrame.getByRole('button', { name: region, exact: true }),
+          `Chatbot should offer the ${region} region, which has configured markets`,
+        ).toBeVisible({ timeout: 10000 });
+      }
+      await this.reportValue('Chatbot regions offered', regions.join(', '));
+    });
+  }
+}
+
+/** Replies the chatbot offers before the visitor types anything; each country's bot has its own set. */
+const CHATBOT_STARTER_REPLIES: Record<LocationKey, readonly string[]> = {
+  USA: [
+    'Look for a Home',
+    'About Mattamy',
+    'Current Mattamy Home Owner Resources',
+    'Real Estate Professional Resources',
+  ],
+  CAN: ['Look for a Home', 'About Mattamy Homes', 'Current Mattamy Homes Home Owner Resources'],
+};
+
+/** States or provinces with configured markets, title-cased from each market URL's first segment. */
+function chatbotRegionsFor(location: LocationKey): string[] {
+  const regions = getLocationConfig(location).markets.map((market) =>
+    (market.url.split('/').filter(Boolean)[0] ?? '')
+      .split('-')
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(' '),
+  );
+
+  return [...new Set(regions)].filter(Boolean).sort();
 }

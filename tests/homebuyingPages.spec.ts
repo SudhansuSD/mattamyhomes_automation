@@ -37,7 +37,7 @@ test.describe(`Homebuying Pages - ${location.country}`, () => {
       );
     });
 
-    test(`@smoke @regression | ${location.country} | Homebuying Journey page should load with valid shell and content`, async () => {
+    test(`@regression | ${location.country} | Homebuying Journey page should load with valid shell and content`, async () => {
       await test.step(`Navigate to ${expectation.name}`, async () => {
         await homebuyingPage.navigateToHomebuyingPage(expectation, locationKey);
       });
@@ -63,12 +63,18 @@ test.describe(`Homebuying Pages - ${location.country}`, () => {
       });
     });
 
-    test(`@smoke @regression | ${location.country} | Financing page should load with valid shell and content`, async () => {
+    test(`@regression | ${location.country} | Financing page should load with valid shell and content`, async () => {
       await test.step('Validate page shell', async () => {
         await homebuyingPage.validatePageShell(expectation);
       });
       await test.step('Validate content', async () => {
         await homebuyingPage.validateContent(expectation);
+      });
+    });
+
+    test(`@regression | ${location.country} | Financing FAQs should open and expand an answer`, async () => {
+      await test.step('Follow View FAQs and validate the FAQ page', async () => {
+        await homebuyingPage.validateFinancingFaqs();
       });
     });
 
@@ -108,7 +114,7 @@ test.describe(`Homebuying Pages - ${location.country}`, () => {
       });
     });
 
-    test(`@smoke @regression | ${location.country} | Shopping Tools page should load with valid shell and content`, async () => {
+    test(`@regression | ${location.country} | Shopping Tools page should load with valid shell and content`, async () => {
       await test.step('Validate page shell', async () => {
         await homebuyingPage.validatePageShell(expectation);
       });
